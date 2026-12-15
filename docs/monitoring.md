@@ -31,6 +31,12 @@ CI после деплоя сам дергает `/healthz.json` и провер
 
 ## Внешний монитор (UptimeRobot, бесплатный)
 
+Базовый мониторинг уже включён: workflow `.github/workflows/uptime.yml` каждые 15 минут
+проверяет `/healthz.json`, страницу и CSP; падение job видно в GitHub Notifications и
+на бейдже README.
+
+Дополнительно можно поставить внешний монитор:
+
 1. uptimerobot.com → **Add New Monitor** → HTTP(s).
 2. URL: `https://<прод>/healthz.json`, interval 5 минут.
 3. **Alert contacts** — email/Telegram.

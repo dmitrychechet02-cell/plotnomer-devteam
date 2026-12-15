@@ -12,6 +12,7 @@
 ![Эмулятор](docs/screenshots/emulator.png)
 
 [![CI](https://github.com/dmitrychechet02-cell/plotnomer-menu-emu/actions/workflows/ci.yml/badge.svg)](https://github.com/dmitrychechet02-cell/plotnomer-menu-emu/actions/workflows/ci.yml)
+[![Uptime](https://github.com/dmitrychechet02-cell/plotnomer-menu-emu/actions/workflows/uptime.yml/badge.svg)](https://github.com/dmitrychechet02-cell/plotnomer-menu-emu/actions/workflows/uptime.yml)
 [![Security audit](docs/security-audit.md)](docs/security-audit.md)
 
 **Прод:** [plotnomer-menu-emu.vercel.app](https://plotnomer-menu-emu.vercel.app) ·
@@ -32,6 +33,7 @@ security, Docker) → мердж только при зелёном пайпла
 | Зелёный CI           | [run #23](https://github.com/dmitrychechet02-cell/plotnomer-menu-emu/actions/runs/49514564286) — линт, 100 unit, 9 e2e, security, Docker и деплой Vercel |
 | Независимое AI-ревью | [review](https://github.com/dmitrychechet02-cell/plotnomer-menu-emu/pull/7#pullrequestreview-6348044651), вердикт «изменения можно принимать»            |
 | Security-аудит       | [docs/security-audit.md](docs/security-audit.md), `npm audit` — 0, Semgrep OWASP — 0                                                                     |
+| Мониторинг           | [Uptime workflow](https://github.com/dmitrychechet02-cell/plotnomer-menu-emu/actions/workflows/uptime.yml) каждые 15 минут: health, страница, CSP        |
 | Прод и health        | **Прод:** [plotnomer-menu-emu.vercel.app](https://plotnomer-menu-emu.vercel.app) · [/healthz.json](https://plotnomer-menu-emu.vercel.app/healthz.json)   |
 
 ![Зелёный пайплайн](docs/screenshots/ci-green.png)

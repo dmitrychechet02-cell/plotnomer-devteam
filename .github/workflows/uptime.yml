@@ -1,0 +1,37 @@
+# Мониторинг доступности прода: health check + страница + CSP.
+# Падение job = сигнал в GitHub Notifications; бейдж в README.
+name: Uptime
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  health:
+    name: Production health
+    runs-on: ubuntu-latest
+    steps:
+      - name: Проверить /healthz.json, страницу и заголовки
+        run: |
+          URL="https://plotnomer-menu-emu.vercel.app"
+          set -e
+          BODY=$(curl -fsS --max-time 15 "$URL/healthz.json")
+          echo "$BODY"
+          echo "$BODY" | grep -q '"status":"ok"'
+          code=$(curl -fsS -o /dev/null -w '%{http_code}' --max-time 15 "$URL/")
+          echo "Главная: HTTP $code"
+          test "$code" = "200"
+          curl -fsS -D headers.txt -o /dev/null --max-time 15 "$URL/"
+          grep -qi 'content-security-policy' headers.txt
+          grep -qi 'x-content-type-options: nosniff' headers.txt
+          {
+            echo "### Прод доступен"
+            echo "- $URL"
+            echo "- health: $BODY"
+          } >> "$GITHUB_STEP_SUMMARY"
