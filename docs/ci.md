@@ -6,7 +6,7 @@ Workflow `.github/workflows/ci.yml` — на каждый `pull_request` и на
 
 | Проверка (check)                    | Что делает                                                                                         |
 | ----------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `C: lint + unit + coverage`         | clang-format, ARM freestanding `-Werror`, wasm-сборка, 99 unit-тестов с ASan/UBSan, покрытие gcovr |
+| `C: lint + unit + coverage`         | clang-format, ARM freestanding `-Werror`, wasm-сборка, 100 unit-тестов с ASan/UBSan, покрытие lcov |
 | `JS: lint`                          | ESLint + Prettier для `web/`, `scripts/`, `tests/e2e/`, `.github/`                                 |
 | `E2E: Playwright`                   | сборка wasm + 9 сценариев в Chromium                                                               |
 | `Security: audit + secrets + OWASP` | `npm audit` (прод — блокирующе), gitleaks, Semgrep `p/owasp-top-ten`                               |

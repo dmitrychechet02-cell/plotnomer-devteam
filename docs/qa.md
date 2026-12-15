@@ -7,7 +7,7 @@
 | Unit (C)           | `tests/unit` | 100     | собственный раннер `tt.h`, LLVM-MinGW/gcc, ASan + UBSan, `-Werror`                   |
 | E2E                | `tests/e2e`  | 9       | Playwright + Chromium, реальное wasm-ядро                                            |
 | Статический анализ | CI           | —       | clang-format, `-Wall -Wextra -Werror -Wshadow -Wpedantic`, ESLint, Prettier, Semgrep |
-| Покрытие           | CI           | —       | `make coverage` (gcovr), артефакт + summary                                          |
+| Покрытие           | CI           | —       | `make coverage` (lcov/genhtml), артефакт + summary                                   |
 
 Запуск:
 
@@ -16,7 +16,7 @@ npm run verify        # lint + unit + e2e одной командой
 npm test              # 100 unit
 npm run test:e2e      # 9 e2e
 npm run lint          # C + JS
-npm run test:coverage # Unix/CI: gcovr
+npm run test:coverage # Unix/CI: lcov + genhtml
 ```
 
 ## Error paths (не только happy path)

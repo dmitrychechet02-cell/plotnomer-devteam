@@ -65,8 +65,12 @@ coverage: $(COV_OBJS)
 	@mkdir -p $(COV_DIR)/html
 	$(CC) --coverage -o $(COV_DIR)/unit_tests $(COV_OBJS)
 	./$(COV_DIR)/unit_tests
-	gcovr --root . --filter 'src/' --exclude 'src/fonts/.*_data\.c' \
-		--txt coverage-summary.txt --xml coverage.xml --html-details $(COV_DIR)/html
+	lcov --capture --directory $(COV_DIR) --no-external --ignore-errors mismatch \
+		--output-file coverage.info
+	lcov --remove coverage.info '*/tests/*' '*/src/fonts/*_data.c' --ignore-errors mismatch \
+		--output-file coverage.info
+	genhtml coverage.info --output-directory $(COV_DIR)/html --quiet --ignore-errors mismatch
+	lcov --list coverage.info > coverage-summary.txt
 	@cat coverage-summary.txt
 
 format:
