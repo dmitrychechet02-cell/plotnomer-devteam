@@ -1,7 +1,7 @@
 # сборка
 build/
-web/build/
-web/healthz.json
+web/build/*
+!web/build/emu.wasm
 deploy/
 
 # отчёты качества и деплоя
