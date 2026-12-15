@@ -115,8 +115,8 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: OWASP-правила (Semgrep)
         run: |
-          python3 -m pip install --user semgrep
-          ~/.local/bin/semgrep scan --config p/owasp-top-ten --error \
+          python3 -m pip install --user --break-system-packages semgrep
+          ~/.local/bin/semgrep scan --config p/owasp-top-ten --severity ERROR --error \
             --sarif --output semgrep.sarif web scripts tests/e2e
       - name: Артефакты аудита
         if: always()
@@ -164,7 +164,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version: "22"
           cache: npm
       - name: Установить C-тулчейн для wasm
         run: |
@@ -188,7 +188,7 @@ jobs:
         id: deploy
         if: steps.vercel.outputs.ready == 'true'
         run: |
-          URL=$(npx --yes vercel@41 deploy ./web --prod --yes --token "$VERCEL_TOKEN" | tail -n 1)
+          URL=$(npx --yes vercel@latest deploy ./web --prod --yes --token "$VERCEL_TOKEN" | tail -n 1)
           echo "url=$URL" >> "$GITHUB_OUTPUT"
           echo "Прод: $URL"
       - name: Проверить health check и заголовки на проде

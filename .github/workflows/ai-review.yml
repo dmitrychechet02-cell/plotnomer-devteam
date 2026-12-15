@@ -9,7 +9,6 @@ on:
 permissions:
   contents: read
   pull-requests: write
-  checks: write
 
 concurrency:
   group: ai-review-${{ github.event.pull_request.number }}
@@ -32,5 +31,4 @@ jobs:
           DEEPSEEK_MODEL: deepseek-chat
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: node .github/scripts/ai-review.mjs

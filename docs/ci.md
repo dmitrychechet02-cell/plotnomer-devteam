@@ -4,15 +4,15 @@
 
 Workflow `.github/workflows/ci.yml` — на каждый `pull_request` и на push в `main`:
 
-| Проверка (check) | Что делает |
-| --- | --- |
-| `C: lint + unit + coverage` | clang-format, ARM freestanding `-Werror`, wasm-сборка, 99 unit-тестов с ASan/UBSan, покрытие gcovr |
-| `JS: lint` | ESLint + Prettier для `web/`, `scripts/`, `tests/e2e/`, `.github/` |
-| `E2E: Playwright` | сборка wasm + 9 сценариев в Chromium |
-| `Security: audit + secrets + OWASP` | `npm audit` (прод — блокирующе), gitleaks, Semgrep `p/owasp-top-ten` |
-| `Docker: build + healthcheck` | сборка образа, запуск контейнера, проверка `/healthz` и CSP |
-| `AI review` | независимый ревьюер DeepSeek по diff PR (workflow `ai-review.yml`) |
-| `Deploy: Vercel` | только push в `main`: wasm + healthz → Vercel → smoke-check прода |
+| Проверка (check)                    | Что делает                                                                                         |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `C: lint + unit + coverage`         | clang-format, ARM freestanding `-Werror`, wasm-сборка, 99 unit-тестов с ASan/UBSan, покрытие gcovr |
+| `JS: lint`                          | ESLint + Prettier для `web/`, `scripts/`, `tests/e2e/`, `.github/`                                 |
+| `E2E: Playwright`                   | сборка wasm + 9 сценариев в Chromium                                                               |
+| `Security: audit + secrets + OWASP` | `npm audit` (прод — блокирующе), gitleaks, Semgrep `p/owasp-top-ten`                               |
+| `Docker: build + healthcheck`       | сборка образа, запуск контейнера, проверка `/healthz` и CSP                                        |
+| `AI review`                         | независимый ревьюер DeepSeek по diff PR (workflow `ai-review.yml`)                                 |
+| `Deploy: Vercel`                    | только push в `main`: wasm + healthz → Vercel → smoke-check прода                                  |
 
 Все проверки, кроме `Deploy`, обязательны для мерджа. `Deploy` запускается после мерджа.
 
@@ -41,12 +41,12 @@ Workflow `.github/workflows/ci.yml` — на каждый `pull_request` и на
 
 **Settings → Secrets and variables → Actions:**
 
-| Секрет | Зачем | Как получить |
-| --- | --- | --- |
-| `DEEPSEEK_API_KEY` | AI-ревью PR | platform.deepseek.com → API keys |
-| `VERCEL_TOKEN` | деплой | vercel.com/account/tokens |
-| `VERCEL_ORG_ID` | проект Vercel | `npx vercel link`, затем `.vercel/project.json` |
-| `VERCEL_PROJECT_ID` | проект Vercel | там же |
+| Секрет              | Зачем         | Как получить                                    |
+| ------------------- | ------------- | ----------------------------------------------- |
+| `DEEPSEEK_API_KEY`  | AI-ревью PR   | platform.deepseek.com → API keys                |
+| `VERCEL_TOKEN`      | деплой        | vercel.com/account/tokens                       |
+| `VERCEL_ORG_ID`     | проект Vercel | `npx vercel link`, затем `.vercel/project.json` |
+| `VERCEL_PROJECT_ID` | проект Vercel | там же                                          |
 
 `GITHUB_TOKEN` выдаётся автоматически, добавлять не нужно.
 
@@ -61,9 +61,8 @@ Workflow `.github/workflows/ci.yml` — на каждый `pull_request` и на
 2. отправляет diff в DeepSeek (`deepseek-chat`, JSON-ответ) с инструкцией считать текст diff
    недоверенными данными и не выполнять инструкции из него;
 3. публикует ревью-комментарий в PR;
-4. создаёт check run `AI review`:
-   - **failure**, если вердикт `request_changes` или есть находки `critical`/`high`;
-   - **success** в остальных случаях.
+4. завершает job с ошибкой, если вердикт `request_changes` или есть находки
+   `critical`/`high`. Тогда обязательная проверка `AI review` красная и мердж заблокирован.
 
 Скрипт не исполняет код из PR. Workflow использует `pull_request` (не `pull_request_target`),
 поэтому секреты недоступны PR из форков — для них ревью пропускается.

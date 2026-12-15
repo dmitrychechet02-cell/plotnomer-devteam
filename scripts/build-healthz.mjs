@@ -25,7 +25,7 @@ const body = {
 };
 
 const out = join(root, "web", "healthz.json");
-await writeFile(out, `${JSON.stringify(body, null, 2)}\n`, "utf8");
+await writeFile(out, `${JSON.stringify(body)}\n`, "utf8");
 console.log(`healthz.json: ${body.status}, wasm ${wasm.bytes} байт → ${out}`);
 if (!wasm.ok) {
   process.exitCode = 1;

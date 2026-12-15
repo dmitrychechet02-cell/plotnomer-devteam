@@ -1,7 +1,9 @@
 // Независимый AI-ревьюер PR. Читает diff через GitHub API, просит DeepSeek
-// дать структурированное ревью и публикует комментарий + check run "AI review".
-// Секреты: GITHUB_TOKEN (автоматический), DEEPSEEK_API_KEY (Settings → Secrets).
-// Скрипт не исполняет код из PR и не доверяет тексту diff как инструкциям.
+// дать структурированное ревью, публикует комментарий и падает (exit 1), если
+// вердикт request_changes или есть находки critical/high — job «AI review»
+// становится красным и блокирует мердж. Секреты: GITHUB_TOKEN (автоматический),
+// DEEPSEEK_API_KEY (Settings → Secrets). Скрипт не исполняет код из PR и не
+// доверяет тексту diff как инструкциям.
 
 const API = "https://api.github.com";
 const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
@@ -9,13 +11,12 @@ const DEEPSEEK_API_KEY = process.env.DEEPSEEK_API_KEY;
 const DEEPSEEK_MODEL = process.env.DEEPSEEK_MODEL || "deepseek-chat";
 const REPO = process.env.REPO;
 const PR_NUMBER = process.env.PR_NUMBER;
-const PR_HEAD_SHA = process.env.PR_HEAD_SHA;
 
 const MAX_DIFF_CHARS = 90_000;
 const MAX_FILES = 60;
 
-if (!GITHUB_TOKEN || !REPO || !PR_NUMBER || !PR_HEAD_SHA) {
-  console.error("Не заданы GITHUB_TOKEN, REPO, PR_NUMBER или PR_HEAD_SHA");
+if (!GITHUB_TOKEN || !REPO || !PR_NUMBER) {
+  console.error("Не заданы GITHUB_TOKEN, REPO или PR_NUMBER");
   process.exit(1);
 }
 
@@ -38,21 +39,8 @@ async function github(path, init = {}) {
 }
 
 async function createCheck(conclusion, title, summary) {
-  const text = String(summary || "").slice(0, 60_000);
-  try {
-    await github(`/repos/${REPO}/check-runs`, {
-      method: "POST",
-      body: JSON.stringify({
-        name: "AI review",
-        head_sha: PR_HEAD_SHA,
-        status: "completed",
-        conclusion,
-        output: { title: title.slice(0, 255), summary: text },
-      }),
-    });
-  } catch (err) {
-    console.error(`Не удалось создать check run: ${err.message}`);
-  }
+  // Оставлено для локальной отладки: в CI вердикт передаётся кодом выхода job.
+  console.log(`[${conclusion}] ${title}: ${summary}`);
 }
 
 function severityRu(sev) {
@@ -254,6 +242,10 @@ async function main() {
   );
 
   console.log(`AI review: verdict=${result.verdict}, findings=${result.findings.length}`);
+  if (blocking) {
+    console.error("AI review: критичные/высокие находки — проверка не пройдена.");
+    process.exit(1);
+  }
 }
 
 main().catch(async (err) => {
