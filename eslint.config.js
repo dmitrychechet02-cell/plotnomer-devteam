@@ -6,6 +6,7 @@ export default [
     ignores: [
       "node_modules/",
       "build/",
+      ".worktrees/",
       "web/build/",
       "test-results/",
       "playwright-report/",
