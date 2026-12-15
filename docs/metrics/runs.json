@@ -1,0 +1,117 @@
+{
+  "generatedAt": "2026-12-15T14:03:00+03:00",
+  "project": "plotnomer-menu-emu",
+  "model": "polza/deepseek-v4.1-flash-1017",
+  "baseCommit": "e53a689",
+  "team": {
+    "dispatch": "2026-12-15T13:33:32+03:00",
+    "agents": {
+      "backend": {
+        "session": "a0a44888-c10b-4c55-b228-3feee0a8292c",
+        "worktree": ".worktrees/backend",
+        "branch": "feat/alarm-hysteresis",
+        "commit": "4c00f2d",
+        "createdAt": "2026-12-15T13:33:32+03:00",
+        "lastActivityAt": "2026-12-15T13:37:16+03:00",
+        "uncachedInputTokens": 68492,
+        "outputTokens": 28625,
+        "billableTokens": 97117,
+        "cacheReadTokens": 3592832,
+        "steps": 61,
+        "llmMinutes": 3.6,
+        "toolMinutes": 0.5,
+        "budgetTokens": 120000,
+        "budgetPercent": 80.9
+      },
+      "frontend": {
+        "session": "aafc0737-c5a9-42d4-8016-7e0234143cd0",
+        "worktree": ".worktrees/frontend",
+        "branch": "feat/journal-filter",
+        "commit": "9938427",
+        "createdAt": "2026-12-15T13:33:32+03:00",
+        "lastActivityAt": "2026-12-15T13:40:40+03:00",
+        "uncachedInputTokens": 147064,
+        "outputTokens": 54110,
+        "billableTokens": 201174,
+        "cacheReadTokens": 6663680,
+        "steps": 85,
+        "llmMinutes": 5.7,
+        "toolMinutes": 1.6,
+        "budgetTokens": 120000,
+        "budgetPercent": 167.6,
+        "note": "включает попытки e2e в песочнице и fallback-harness; блокер spawn EPERM"
+      },
+      "qa": {
+        "session": "5d3818db-a1db-4b2f-9b59-c2319bd331c4",
+        "worktree": ".worktrees/qa",
+        "branch": "qa/review-001",
+        "commit": "5f4cce8",
+        "createdAt": "2026-12-15T13:41:21+03:00",
+        "lastActivityAt": "2026-12-15T13:48:12+03:00",
+        "uncachedInputTokens": 150905,
+        "outputTokens": 65025,
+        "billableTokens": 215930,
+        "cacheReadTokens": 5880576,
+        "steps": 67,
+        "llmMinutes": 6.1,
+        "toolMinutes": 0.8,
+        "budgetTokens": 90000,
+        "budgetPercent": 239.9
+      }
+    },
+    "totals": {
+      "billableTokens": 514221,
+      "cacheReadTokens": 16137088,
+      "steps": 213,
+      "implementationMinutes": 7.1,
+      "withQaMinutes": 14.7
+    },
+    "result": {
+      "unit": "106 passed",
+      "e2e": "12 passed",
+      "qaVerdicts": ["approve", "approve"],
+      "qaCodeDefects": 0,
+      "processFindings": ["PF-01 бюджет frontend", "PF-02 флейк webServer", "PF-03 старый e2e не ослаблен"],
+      "mergedCommits": ["0459d13", "3983b51", "b367913"]
+    }
+  },
+  "solo": {
+    "session": "3005678a-85f1-4969-a819-634e28b740a9",
+    "worktree": ".worktrees/solo",
+    "branch": "bench/solo",
+    "createdAt": "2026-12-15T13:54:11+03:00",
+    "lastCodeCommitAt": "2026-12-15T13:59:09+03:00",
+    "reportCommitAt": "2026-12-15T14:00:18+03:00",
+    "commits": ["55bad10", "f78772f", "8976069"],
+    "uncachedInputTokens": 185686,
+    "outputTokens": 52007,
+    "billableTokens": 237693,
+    "cacheReadTokens": 6742784,
+    "steps": 71,
+    "llmMinutes": 5.5,
+    "toolMinutes": 0.9,
+    "wallMinutes": 6.4,
+    "budgetTokens": 200000,
+    "budgetPercent": 118.8,
+    "result": {
+      "unit": "106 passed",
+      "e2e": "13 passed (проверено оркестратором после сдачи)",
+      "independentQa": false,
+      "selfReview": true
+    }
+  },
+  "orchestrator": {
+    "session": "session-568a112a-6842-4dd5-b98d-9adfe2e8e5be",
+    "billableTokens": 242638,
+    "cacheReadTokens": 15524480,
+    "steps": 106,
+    "note": "весь ДЗ: каркас, брифы, диспетчеризация, интеграция, документация, замеры; не входит в сравнение «агенты vs агент»"
+  },
+  "notes": [
+    "Токены = uncachedInputTokens + outputTokens; cache read показан отдельно.",
+    "Wall команды: от запуска агентов до последнего коммита задачи (7.1 мин) и до вердикта QA (14.7 мин).",
+    "Wall solo: от запуска до отчёта (6.4 мин); e2e solo прогнан оркестратором после сдачи.",
+    "Frontend потратил заметную часть бюджета на e2e-блокер песочницы — это смещает сравнение против команды.",
+    "Solo сознательно прекращал попытки e2e после первого EPERM, поэтому его цена ниже."
+  ]
+}

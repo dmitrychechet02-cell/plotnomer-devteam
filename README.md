@@ -11,14 +11,17 @@
 
 ![Эмулятор](docs/screenshots/emulator.png)
 
-[![CI](https://github.com/dmitrychechet02-cell/plotnomer-menu-emu/actions/workflows/ci.yml/badge.svg)](https://github.com/dmitrychechet02-cell/plotnomer-menu-emu/actions/workflows/ci.yml)
-[![Uptime](https://github.com/dmitrychechet02-cell/plotnomer-menu-emu/actions/workflows/uptime.yml/badge.svg)](https://github.com/dmitrychechet02-cell/plotnomer-menu-emu/actions/workflows/uptime.yml)
+[![CI](https://github.com/dmitrychechet02-cell/plotnomer-devteam/actions/workflows/ci.yml/badge.svg)](https://github.com/dmitrychechet02-cell/plotnomer-devteam/actions/workflows/ci.yml)
+[![Uptime](https://github.com/dmitrychechet02-cell/plotnomer-devteam/actions/workflows/uptime.yml/badge.svg)](https://github.com/dmitrychechet02-cell/plotnomer-devteam/actions/workflows/uptime.yml)
 [![Security audit](docs/security-audit.md)](docs/security-audit.md)
 
 **Прод:** [plotnomer-menu-emu.vercel.app](https://plotnomer-menu-emu.vercel.app) ·
 **Health:** [/healthz.json](https://plotnomer-menu-emu.vercel.app/healthz.json) ·
 **CI/CD:** [docs/ci.md](docs/ci.md) · **Деплой:** [docs/deploy.md](docs/deploy.md) ·
 **Мониторинг:** [docs/monitoring.md](docs/monitoring.md) · **QA:** [docs/qa.md](docs/qa.md)
+
+**Репозиторий:** [plotnomer-devteam](https://github.com/dmitrychechet02-cell/plotnomer-devteam) ·
+**Команда:** [docs/team.md](docs/team.md) · **Замеры:** [docs/metrics/README.md](docs/metrics/README.md)
 
 Проект проходит полный GSD-цикл: feature-ветка → unit/e2e в verify → PR с независимым
 AI-ревью (Polza.ai / `openai/gpt-4o`) → обязательные проверки CI (линт, тесты, e2e,
@@ -56,10 +59,15 @@ flowchart LR
   [`.github/workflows/nightly.yml`](.github/workflows/nightly.yml) (03:17 UTC + dispatch).
 - **Замер «один агент vs команда»:** [docs/metrics/README.md](docs/metrics/README.md).
 
-| Сценарий     | Wall, мин | Токены (in+out) | Unit / e2e | QA |
-| ------------ | --------- | --------------- | ---------- | -- |
-| Один агент   | TBD       | TBD             | TBD        | —  |
-| Команда (3)  | TBD       | TBD             | TBD        | TBD |
+| Сценарий     | Wall, мин            | Токены (in+out) | Unit / e2e | QA           |
+| ------------ | -------------------- | --------------- | ---------- | ------------ |
+| Один агент   | 6,4                  | 237 693         | 106 / 13   | self-review  |
+| Команда (3)  | 7,1 код / 14,7 с QA  | 514 221         | 106 / 12   | 2× `approve` |
+
+Команда выигрывает по критическому пути внутри параллельной фазы (7,1 против 11,3 мин
+последовательной работы двух агентов), но на двух маленьких задачах дороже одного агента:
+подробный разбор, бюджет-чек и ограничения — [`docs/metrics/README.md`](docs/metrics/README.md).
+
 
 ## Production Ready
 

@@ -85,3 +85,38 @@
   делать по стабильному alias, а не по URL из вывода CLI.
 - `web/healthz.json` должен оставаться компактным JSON и исключён из Prettier, иначе
   `prettier --check web` валит JS-линт.
+
+## 2026-12-15 — мульти-агентная команда (DeepSeek Harness)
+
+**Сделано**
+
+- Каркас AI-DevOps-команды: роли `team/roles/*`, схема/лимиты `team/team.json`, handoff-шаблон
+  и схема, QA-гейт модуля 6, worktree-скрипт, `dispatch`/`verify`/`budget`/`measure`/
+  `check-handoff`, петля `/goal` (`team/goals/nightly.json`) и cron `.github/workflows/nightly.yml`.
+- Две реальные задачи параллельно: HO-001 гистерезис тревоги (`4c00f2d`) и HO-002 журнал
+  (фильтр/пагинация/CSV, `9938427`); обе прошли QA `approve` (`5f4cce8`), смерджены в
+  `feat/devteam`; 106 unit и 12 e2e зелёные, wasm пересобран.
+- Замер: команда 514 221 токен / 14,7 мин с QA, solo 237 693 / 6,4 мин; бюджет-чек:
+  backend 80,9% WARN, frontend 167,6% FAIL, QA 239,9% FAIL. См. `docs/metrics/`.
+
+**Решения**
+
+- Контекст передаётся только handoff-файлами (`docs/handoff/HO-*`), а не пересказом в промпте;
+  QA не правит код, только вердикт и минимальный план исправлений.
+- Параллельность внутри команды даёт 7,1 мин против 11,3 мин последовательной работы двух
+  агентов, но на двух мелких задачах solo дешевле — это зафиксировано честно, без «команда
+  всегда быстрее».
+- `scripts/team/verify.mjs` сам находит C-тулчейн в worktree (соседний `oled-menu-emu/build/tools`),
+  поэтому агентам не нужен локальный `team/toolchain.local.json`.
+
+**Ловушки**
+
+- В песочнице `workspace-write` запрещены pipe-процессы: `clang`/`npm`-обёртки падали EPERM.
+  Починили `scripts/test-unit.mjs` и `scripts/lint-c.mjs` (вывод в файлы), но Playwright всё
+  равно требует `danger-full-access`; субагент не может эскалировать — прогон делает оркестратор.
+- `eslint .` обходил `.worktrees/` и валил 960 `no-undef`: добавили `.worktrees/` в ignore
+  ESLint/Prettier.
+- Playwright `reuseExistingServer: !CI` на фиксированном порту 4173 может подхватить чужой
+  сервер и дать 12 failed на ровном месте; для чистого прогона `CI=1`.
+- Самооценки агентов по токенам занижены в 2–3 раза; верить только `measure.mjs`/`budget.mjs`.
+
