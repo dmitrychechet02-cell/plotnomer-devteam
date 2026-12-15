@@ -44,10 +44,11 @@ node scripts/team/worktree.mjs list
 ## Публикация
 
 - **Репозиторий**: https://github.com/dmitrychechet02-cell/plotnomer-devteam (public)
-- **main**: `781caf5` (ветка `feat/devteam`)
+- **main**: `9cf98c3` (ветка `feat/devteam`)
 - **Ветки**: `feat/alarm-hysteresis` @ `4c00f2d`, `feat/journal-filter` @ `9938427`,
   `qa/review-001` @ `5f4cce8`, `bench/solo` @ `8976069`
-- **CI**: run #1 — success, https://github.com/dmitrychechet02-cell/plotnomer-devteam/actions/runs/49525402528
+- **CI**: run #3 — success, https://github.com/dmitrychechet02-cell/plotnomer-devteam/actions/runs/49526452324
 - Локальный финальный прогон: 106 unit / 12 e2e, `verify: full ok` (лог `build/team/verify-final.log`).
+
 
 
