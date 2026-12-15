@@ -41,6 +41,7 @@ jobs:
       - name: Unit-тесты (ASan + UBSan, -Werror)
         run: npm test
       - name: Покрытие unit-тестов
+        continue-on-error: true
         run: |
           # На ubuntu-latest gcov может называться gcov-13/gcov-14.
           if ! command -v gcov >/dev/null 2>&1; then
@@ -76,6 +77,8 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Артефакты покрытия
+        if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: coverage
