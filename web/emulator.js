@@ -5,6 +5,7 @@ const WIDTH = 128;
 const HEIGHT = 64;
 const SCALE = 5;
 const TICK_MS = 100;
+const JOURNAL_PAGE_SIZE = 10;
 
 // Порядок совпадает с btn_id_t (src/input/buttons.h).
 const BUTTONS = {
@@ -85,6 +86,10 @@ const simBatteryRange = document.getElementById("sim-battery-range");
 const simPoll = document.querySelector('[data-testid="sim-poll"]');
 const timeSync = document.querySelector('[data-testid="time-sync"]');
 const journalDownload = document.querySelector('[data-testid="journal-download"]');
+const journalFilterSelect = document.querySelector('[data-testid="journal-filter"]');
+const journalPrev = document.querySelector('[data-testid="journal-prev"]');
+const journalNext = document.querySelector('[data-testid="journal-next"]');
+const journalPageLabel = document.querySelector('[data-testid="journal-page"]');
 const audioMute = document.getElementById("audio-mute");
 const out = {
   title: document.querySelector('[data-testid="state-title"]'),
@@ -108,6 +113,9 @@ let paused = false;
 let lastBeepSeq = 0;
 let audioCtx = null;
 let audioMuted = false;
+let journalFilter = "";
+let journalPage = 0;
+const journalScan = { key: null, entries: [] };
 
 function readCString(ptr) {
   const mem = new Uint8Array(wasm.memory.buffer);
@@ -280,23 +288,65 @@ function detectBeep(s) {
   playBeep(s.beepPattern);
 }
 
+/** Записи журнала по возрастанию seq с учётом фильтра; кэш по фильтру, числу и новому seq. */
+function journalEntries(count, newestSeq) {
+  const key = `${journalFilter}:${count}:${newestSeq}`;
+  if (journalScan.key === key) return journalScan.entries;
+  const entries = [];
+  for (let i = 0; i < count; i++) {
+    const e = readEntry(i);
+    if (!e) continue;
+    if (journalFilter !== "" && String(e.src) !== journalFilter) continue;
+    entries.push(e);
+  }
+  journalScan.key = key;
+  journalScan.entries = entries;
+  return entries;
+}
+
+function journalCell(text) {
+  const td = document.createElement("td");
+  td.textContent = text;
+  return td;
+}
+
+function journalEmptyRow(text) {
+  const tr = document.createElement("tr");
+  const td = journalCell(text);
+  td.colSpan = 4;
+  tr.append(td);
+  return tr;
+}
+
 function updateJournalPreview(s) {
-  out.journalSummary.textContent = `${s.journalCount} / ${s.journalCapacity}`;
+  const newest = s.journalCount > 0 ? readEntry(s.journalCount - 1) : null;
+  const entries = journalEntries(s.journalCount, newest ? newest.seq : 0);
+  const filtered = journalFilter !== "";
+  out.journalSummary.textContent = filtered
+    ? `${entries.length} из ${s.journalCount}`
+    : `${s.journalCount} / ${s.journalCapacity}`;
+
+  const pages = Math.max(1, Math.ceil(entries.length / JOURNAL_PAGE_SIZE));
+  if (journalPage > pages - 1) journalPage = pages - 1;
+  if (journalPage < 0) journalPage = 0;
+  journalPageLabel.textContent = `Стр. ${journalPage + 1} из ${pages}`;
+  journalPrev.disabled = entries.length === 0 || journalPage <= 0;
+  journalNext.disabled = entries.length === 0 || journalPage >= pages - 1;
+
   const body = out.journalPreview;
   body.replaceChildren();
   if (s.journalCount === 0) {
-    const tr = document.createElement("tr");
-    const td = document.createElement("td");
-    td.colSpan = 4;
-    td.textContent = "Журнал пуст";
-    tr.append(td);
-    body.append(tr);
+    body.append(journalEmptyRow("Журнал пуст"));
     return;
   }
-  const first = Math.max(0, s.journalCount - 5);
-  for (let i = s.journalCount - 1; i >= first; i--) {
-    const e = readEntry(i);
-    if (!e) continue;
+  if (entries.length === 0) {
+    body.append(journalEmptyRow("Нет записей по фильтру"));
+    return;
+  }
+  const first = entries.length - 1 - journalPage * JOURNAL_PAGE_SIZE;
+  const last = Math.max(0, first - JOURNAL_PAGE_SIZE + 1);
+  for (let i = first; i >= last; i--) {
+    const e = entries[i];
     const tr = document.createElement("tr");
     const cells = [
       formatShort(e.timestamp),
@@ -305,9 +355,7 @@ function updateJournalPreview(s) {
       SOURCE_PREVIEW[e.src] ?? "—",
     ];
     for (const text of cells) {
-      const td = document.createElement("td");
-      td.textContent = text;
-      tr.append(td);
+      tr.append(journalCell(text));
     }
     body.append(tr);
   }
@@ -486,9 +534,8 @@ function pollNow() {
 function csv() {
   const lines = ["seq,timestamp,datetime,density_kg_m3,temperature_C,quality,status,source"];
   const count = wasm.emu_journal_count();
-  for (let i = 0; i < count; i++) {
-    const e = readEntry(i);
-    if (!e) continue;
+  const newest = count > 0 ? readEntry(count - 1) : null;
+  for (const e of journalEntries(count, newest ? newest.seq : 0)) {
     const row = [
       e.seq,
       e.timestamp,
@@ -504,12 +551,20 @@ function csv() {
   return `${lines.join("\n")}\n`;
 }
 
+/** Имя файла выгрузки: plotnomer-journal-YYYY-MM-DD_HH-MM-SS.csv (локальное время). */
+function csvFilename(date = new Date()) {
+  const y = String(date.getFullYear()).padStart(4, "0");
+  const day = `${p2(date.getMonth() + 1)}-${p2(date.getDate())}`;
+  const time = `${p2(date.getHours())}-${p2(date.getMinutes())}-${p2(date.getSeconds())}`;
+  return `plotnomer-journal-${y}-${day}_${time}.csv`;
+}
+
 function downloadCsv() {
   const blob = new Blob([csv()], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "plotnomer-journal.csv";
+  a.download = csvFilename();
   document.body.append(a);
   a.click();
   a.remove();
@@ -584,6 +639,22 @@ function bindInput() {
   simPoll.addEventListener("click", pollNow);
   timeSync.addEventListener("click", setTimeNow);
   journalDownload.addEventListener("click", downloadCsv);
+  journalFilterSelect.addEventListener("change", () => {
+    journalFilter = journalFilterSelect.value;
+    journalPage = 0;
+    journalScan.key = null;
+    draw();
+  });
+  journalPrev.addEventListener("click", () => {
+    if (journalPage > 0) {
+      journalPage--;
+      draw();
+    }
+  });
+  journalNext.addEventListener("click", () => {
+    journalPage++;
+    draw();
+  });
   audioMute.addEventListener("change", () => {
     audioMuted = audioMute.checked;
   });
