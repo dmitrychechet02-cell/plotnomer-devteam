@@ -62,7 +62,7 @@ $(COV_DIR)/%.o: %.c
 	$(CC) $(CSTD) $(WARN) -Wno-missing-prototypes -g -O0 --coverage -c $< -o $@
 
 coverage: $(COV_OBJS)
-	@mkdir -p $(COV_DIR)
+	@mkdir -p $(COV_DIR)/html
 	$(CC) --coverage -o $(COV_DIR)/unit_tests $(COV_OBJS)
 	./$(COV_DIR)/unit_tests
 	gcovr --root . --filter 'src/' --exclude 'src/fonts/.*_data\.c' \

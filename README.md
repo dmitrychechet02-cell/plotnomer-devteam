@@ -11,18 +11,31 @@
 
 ![Эмулятор](docs/screenshots/emulator.png)
 
+[![CI](https://github.com/dmitrychechet02-cell/plotnomer-menu-emu/actions/workflows/ci.yml/badge.svg)](https://github.com/dmitrychechet02-cell/plotnomer-menu-emu/actions/workflows/ci.yml)
+[![Security audit](docs/security-audit.md)](docs/security-audit.md)
+
+**Прод:** [plotnomer-menu-emu.vercel.app](https://plotnomer-menu-emu.vercel.app) ·
+**Health:** [/healthz.json](https://plotnomer-menu-emu.vercel.app/healthz.json) ·
+**CI/CD:** [docs/ci.md](docs/ci.md) · **Деплой:** [docs/deploy.md](docs/deploy.md) ·
+**Мониторинг:** [docs/monitoring.md](docs/monitoring.md) · **QA:** [docs/qa.md](docs/qa.md)
+
+Проект проходит полный GSD-цикл: feature-ветка → unit/e2e в verify → PR с независимым
+AI-ревью (DeepSeek) → обязательные проверки CI (линт, тесты, e2e, security, Docker) →
+мердж только при зелёном пайплайне → деплой на Vercel с health check и внешним мониторингом.
+
 ## Что умеет
 
-- **Главный экран** — плотность в кг/м³, температура жидкости, дата/время, заряд батареи,
-  состояние линии RS-485, ошибки датчика, инверсная плашка тревоги/ошибки, признак записи
-  журнала.
+- **Главный экран** — плотность в кг/м³ или г/см³, температура жидкости, дата/время, заряд
+  батареи, состояние линии RS-485, ошибки датчика, инверсная плашка тревоги/ошибки, признак
+  записи журнала.
 - **Меню** — журнал, настройки, калибровка, диагностика, «Об устройстве».
 - **Журнал** — кольцевой буфер на 100 000 записей по 32 байта с CRC16; запись по интервалу и
   по событиям (тревога, потеря связи/ошибка датчика), просмотр списка и карточки записи,
   состояние, очистка с подтверждением, выгрузка CSV в браузере.
 - **Настройки** — интервал опроса (0.5…60 с), интервал записи (1…300 с), нижний/верхний порог
-  плотности, включение сигнализации и бузера, адрес и скорость датчика с применением,
-  яркость, таймаут экрана (10…120 с), язык RU/EN, дата/время, сброс настроек.
+  плотности, включение сигнализации и бузера, единицы плотности (кг/м³ / г/см³), адрес и
+  скорость датчика с применением, яркость, таймаут экрана (10…120 с), язык RU/EN, дата/время,
+  сброс настроек.
 - **Калибровка** — по воздуху или воде: выбор среды, эталон плотности, мастер снятия точки,
   данные калибровки (ноль и наклон), быстрое обнуление, сброс калибровки.
 - **Диагностика** — 3 страницы: связь и счётчики (обмены, CRC, таймауты, ошибка), качество,
@@ -77,7 +90,8 @@
   │    │    ├─ Порог нижн.
   │    │    ├─ Порог верх.
   │    │    ├─ Сигнализация: ВКЛ/ВЫКЛ
-  │    │    └─ Бузер: ВКЛ/ВЫКЛ
+  │    │    ├─ Бузер: ВКЛ/ВЫКЛ
+  │    │    └─ Единицы: кг/м³ / г/см³
   │    ├─ Журнал → Интервал, с: 1/5/10/30/60/300
   │    ├─ Датчик → Адрес, Скорость, Применить
   │    ├─ Экран → Яркость, Таймаут экр., Язык
@@ -134,7 +148,8 @@
 тревоги/связи/датчика. Запись состоит из 32 байт: magic `LG`, версия, флаги, `seq`, метка
 времени, плотность, температура, статус, качество, источник, служебные поля и CRC16.
 Просмотр открывает список (самые новые сверху) и карточку записи. Кнопка «Скачать CSV» в
-панели эмулятора выгружает все записи.
+панели эмулятора выгружает все записи. Плотность в интерфейсе показывается в выбранных
+единицах, но в CSV всегда остаётся в кг/м³ — формат данных не зависит от настроек экрана.
 
 ## Эмулятор
 
@@ -165,8 +180,10 @@ npm start                # собрать web/build/emu.wasm и открыть h
 
 | Команда | Что делает |
 | --- | --- |
-| `npm test` | C unit-тесты (96), Windows — LLVM-MinGW + ASan/UBSan, Unix — Make |
-| `npm run test:e2e` | e2e в Chromium (8 сценариев) |
+| `npm test` | C unit-тесты (99), Windows — LLVM-MinGW + ASan/UBSan, Unix — Make |
+| `npm run test:e2e` | e2e в Chromium (9 сценариев) |
+| `npm run test:coverage` | покрытие gcovr (Unix/CI) → `coverage-summary.txt`, `coverage.xml` |
+| `npm run healthz` | собрать `web/healthz.json` для статического деплоя |
 | `npm run build` | собрать `web/build/emu.wasm` |
 | `npm run lint:c` | ARM freestanding + wasm + clang-format всех C-файлов |
 | `npm run lint:js` | ESLint + Prettier для web/tests/e2e/scripts |
@@ -176,6 +193,19 @@ npm start                # собрать web/build/emu.wasm и открыть h
 
 `make test` на Unix запускает C-тесты; `make wasm` собирает wasm; `make lint` — ARM + wasm +
 clang-format. Для e2e один раз установите Chromium: `npx playwright install chromium`.
+
+### Docker и health check
+
+```bash
+docker build -t plotnomer-menu-emu .
+docker run --rm -p 8080:8080 plotnomer-menu-emu
+curl -fsS http://localhost:8080/healthz      # {"status":"ok",...}
+# или
+docker compose up --build -d && docker compose ps   # STATUS healthy
+```
+
+Прод — Vercel: `https://plotnomer-menu-emu.vercel.app`, health — `/healthz.json`. Подробности:
+[деплой](docs/deploy.md), [мониторинг](docs/monitoring.md), [CI/CD](docs/ci.md).
 
 Шрифт 5×7: ASCII 0x20…0x7E, кириллица А…я, дополнительные глифы `Ё ё ° — ³`
 (`tools/gen_font.py`, не редактируйте сгенерированные `*_data.c` вручную).
@@ -193,10 +223,12 @@ src/journal    кольцевой журнал 100 000 × 32 байта, CRC16, 
 src/time       календарь и перевод времени без libc
 src/app        приложение, экраны, меню, мастер калибровки, журнал, RU/EN строки
 src/hal        display.h, rs485.h, battery.h, buzzer.h; web/ — эмулятор; ssd1309/ — плата
-web/           страница эмулятора (canvas, 8 кнопок, панель имитации)
+web/           страница эмулятора (canvas, 8 кнопок, панель имитации), vercel.json
 tests/unit     unit-тесты C; tests/e2e — Playwright сценарии
-docs/          план, журнал, снимки экранов
+docs/          план, журнал, снимки, CI/CD, деплой, мониторинг, security-аудит, QA
 tools/         генератор шрифта и иконок
+.github/       CI, AI-ревью PR, dependabot, шаблон PR
+Dockerfile     сборка wasm + рантайм с /healthz; docker-compose.yml — локальный запуск
 ```
 
 Единицы в коде: плотность — `*_mkg_m3` (кг/м³ ×1000), температура — `*_c100` (сотые °C),
@@ -204,6 +236,21 @@ tools/         генератор шрифта и иконок
 freestanding, без libc и динамической памяти. Для переноса на плату нужно реализовать
 `rs485_transact()`, `battery_read_mv()`, `buzzer_beep()` и вызывать `app_button()` из драйвера
 клавиатуры, `app_tick()` — из таймера.
+
+## Качество и эксплуатация
+
+- **CI** на каждый PR и push в `main`: clang-format, ARM freestanding, wasm, 99 unit-тестов
+  (ASan/UBSan), покрытие, ESLint/Prettier, 9 e2e в Chromium, `npm audit`, gitleaks, Semgrep
+  OWASP, сборка и healthcheck Docker-образа. Мердж в `main` заблокирован до зелёного CI.
+- **AI-ревью**: на каждый PR DeepSeek читает diff и публикует ревью; при критичных находках
+  check `AI review` блокирует мердж ([docs/ci.md](docs/ci.md)).
+- **Security**: 0 уязвимостей зависимостей, CSP и заголовки безопасности, gitleaks, OWASP-чеклист
+  ([docs/security-audit.md](docs/security-audit.md)).
+- **Деплой**: Vercel, wasm собирается в CI; после выката автоматически проверяются
+  `/healthz.json` и заголовки ([docs/deploy.md](docs/deploy.md)).
+- **Мониторинг**: `/healthz` (статус wasm, версия, commit), `/readyz`, JSON-логи, UptimeRobot
+  ([docs/monitoring.md](docs/monitoring.md)).
+- **QA**: error paths, границы, e2e — [docs/qa.md](docs/qa.md).
 
 ## Что не входит в эмулятор
 
@@ -217,5 +264,5 @@ freestanding, без libc и динамической памяти. Для пе�
 - отдельный аппаратный светодиод статуса — тревога показана на экране и в панели;
 - тайминги UART и скорость линии: скорость задаётся и отправляется датчику, но транспорт
   эмулятора отвечает мгновенно;
-- единицы, кроме кг/м³ (г/см³, °API, % масс. в задачу не включались).
+- единицы °API и % масс. не добавлялись (кг/м³ и г/см³ поддержаны).
 
