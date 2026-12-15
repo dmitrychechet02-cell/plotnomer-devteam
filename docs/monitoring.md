@@ -45,7 +45,7 @@ CI после деплоя сам дергает `/healthz.json` и провер
 - **Vercel**: Project → Logs (runtime/edge) и Deployments → Build Logs.
 - **Docker**: `docker logs -f plotnomer-menu-emu`; с `LOG_REQUESTS=1` каждая строка — JSON
   `{time, method, path, status, ms}`.
-- **GitHub Actions**: логи job'ов + артефакты `coverage`, `security-reports`, `playwright-report`.
+- **GitHub Actions**: логи job'ов + артефакты `security-reports`, `playwright-report`.
 
 ## Runbook: прод недоступен
 

@@ -41,16 +41,15 @@ Workflow `.github/workflows/ci.yml` — на каждый `pull_request` и на
 
 **Settings → Secrets and variables → Actions:**
 
-| Секрет              | Зачем         | Как получить                                    |
-| ------------------- | ------------- | ----------------------------------------------- |
-| `DEEPSEEK_API_KEY`  | AI-ревью PR   | platform.deepseek.com → API keys                |
-| `VERCEL_TOKEN`      | деплой        | vercel.com/account/tokens                       |
-| `VERCEL_ORG_ID`     | проект Vercel | `npx vercel link`, затем `.vercel/project.json` |
-| `VERCEL_PROJECT_ID` | проект Vercel | там же                                          |
+| Секрет             | Зачем       | Как получить                     |
+| ------------------ | ----------- | -------------------------------- |
+| `POLZA_API_KEY`    | AI-ревью PR | polza.ai → API-ключ              |
+| `DEEPSEEK_API_KEY` | резерв      | platform.deepseek.com → API keys |
+| `VERCEL_TOKEN`     | деплой      | vercel.com/account/tokens        |
 
 `GITHUB_TOKEN` выдаётся автоматически, добавлять не нужно.
 
-Если `DEEPSEEK_API_KEY` не задан, проверка `AI review` завершится успешно с пометкой
+Если ключи AI-провайдеров не заданы, проверка `AI review` завершится успешно с пометкой
 «пропущено» — мердж не блокируется, но и ревью не будет.
 
 ## AI-ревьюер

@@ -6,6 +6,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -142,13 +143,11 @@ jobs:
 
   deploy:
     name: "Deploy: Vercel"
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     needs: [c-quality, js-quality, e2e, security, docker]
     runs-on: ubuntu-latest
     env:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -164,12 +163,12 @@ jobs:
         run: |
           npm run build
           node scripts/build-healthz.mjs
-      - name: Проверить, что секреты Vercel заданы
+      - name: Проверить, что секрет Vercel задан
         id: vercel
         run: |
-          if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
+          if [ -z "$VERCEL_TOKEN" ]; then
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Секреты VERCEL_TOKEN / VERCEL_ORG_ID / VERCEL_PROJECT_ID не заданы — деплой пропущен."
+            echo "::notice::Секрет VERCEL_TOKEN не задан — деплой пропущен."
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
@@ -180,7 +179,9 @@ jobs:
           # vercel.json должен лежать в корне деплоя — копируем web целиком.
           mkdir -p deploy
           cp -r web/. deploy/
-          URL=$(npx --yes vercel@latest deploy ./deploy --prod --yes --token "$VERCEL_TOKEN" | tail -n 1)
+          URL=$(npx --yes vercel@latest deploy ./deploy --prod --yes \
+            --project plotnomer-menu-emu --create-if-missing \
+            --token "$VERCEL_TOKEN" | tail -n 1)
           echo "url=$URL" >> "$GITHUB_OUTPUT"
           echo "Прод: $URL"
       - name: Проверить health check и заголовки на проде

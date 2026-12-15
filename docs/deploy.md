@@ -16,21 +16,12 @@ PR → CI (lint, unit, e2e, security, docker, AI review) → merge в main
 
 ### Первичная настройка
 
-1. Создайте пустой проект на vercel.com (Framework Preset — **Other**, Build Command и
-   Output Directory не важны: CLI деплоит готовую папку `web/`).
-2. Привяжите проект локально и возьмите идентификаторы:
+1. Создайте токен: vercel.com/account/tokens.
+2. Добавьте в GitHub Secrets только `VERCEL_TOKEN` (см. `docs/ci.md`).
+3. Сделайте push в `main` — job `Deploy: Vercel` сам создаст проект
+   `plotnomer-menu-emu` (`--create-if-missing`) и задеплоит папку `web/`.
 
-   ```bash
-   npx vercel link --yes --project plotnomer-menu-emu
-   cat .vercel/project.json   # orgId и projectId
-   ```
-
-3. Создайте токен: vercel.com/account/tokens.
-4. Добавьте секреты в GitHub (см. `docs/ci.md`): `VERCEL_TOKEN`, `VERCEL_ORG_ID`,
-   `VERCEL_PROJECT_ID`.
-5. Сделайте push в `main` — job `Deploy: Vercel` задеплоит и напишет URL в summary.
-
-Пока секреты не заданы, job пропускается с пометкой и не ломает пайплайн.
+Пока токен не задан, job пропускается с пометкой и не ломает пайплайн.
 
 ### Ручной деплой
 
@@ -38,7 +29,8 @@ PR → CI (lint, unit, e2e, security, docker, AI review) → merge в main
 npm run build
 node scripts/build-healthz.mjs
 mkdir -p deploy && cp -r web/. deploy/
-npx vercel deploy ./deploy --prod --yes --token "$VERCEL_TOKEN"
+npx vercel deploy ./deploy --prod --yes --project plotnomer-menu-emu \
+  --create-if-missing --token "$VERCEL_TOKEN"
 ```
 
 ### Откат
@@ -71,12 +63,12 @@ docker compose logs -f
 
 ### Переменные окружения
 
-| Переменная | По умолчанию | Назначение |
-| --- | --- | --- |
-| `PORT` | `8080` | порт |
-| `HOST` | `127.0.0.1` | в контейнере — `0.0.0.0` |
-| `LOG_REQUESTS` | выключено | `1` — JSON-лог каждого запроса в stdout |
-| `GITHUB_SHA` | `dev` | версия коммита в `/healthz` |
+| Переменная     | По умолчанию | Назначение                              |
+| -------------- | ------------ | --------------------------------------- |
+| `PORT`         | `8080`       | порт                                    |
+| `HOST`         | `127.0.0.1`  | в контейнере — `0.0.0.0`                |
+| `LOG_REQUESTS` | выключено    | `1` — JSON-лог каждого запроса в stdout |
+| `GITHUB_SHA`   | `dev`        | версия коммита в `/healthz`             |
 
 ## Проверка после деплоя
 
