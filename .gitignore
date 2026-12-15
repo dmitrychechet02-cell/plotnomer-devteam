@@ -2,6 +2,7 @@
 build/
 web/build/
 web/healthz.json
+deploy/
 
 # отчёты качества и деплоя
 coverage.xml

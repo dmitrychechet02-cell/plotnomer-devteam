@@ -37,7 +37,8 @@ PR → CI (lint, unit, e2e, security, docker, AI review) → merge в main
 ```bash
 npm run build
 node scripts/build-healthz.mjs
-npx vercel deploy ./web --prod --yes --token "$VERCEL_TOKEN"
+mkdir -p deploy && cp -r web/. deploy/
+npx vercel deploy ./deploy --prod --yes --token "$VERCEL_TOKEN"
 ```
 
 ### Откат

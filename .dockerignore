@@ -3,6 +3,7 @@
 node_modules
 build
 web/build
+deploy
 test-results
 playwright-report
 docs

@@ -188,7 +188,10 @@ jobs:
         id: deploy
         if: steps.vercel.outputs.ready == 'true'
         run: |
-          URL=$(npx --yes vercel@latest deploy ./web --prod --yes --token "$VERCEL_TOKEN" | tail -n 1)
+          # vercel.json должен лежать в корне деплоя — копируем web целиком.
+          mkdir -p deploy
+          cp -r web/. deploy/
+          URL=$(npx --yes vercel@latest deploy ./deploy --prod --yes --token "$VERCEL_TOKEN" | tail -n 1)
           echo "url=$URL" >> "$GITHUB_OUTPUT"
           echo "Прод: $URL"
       - name: Проверить health check и заголовки на проде
