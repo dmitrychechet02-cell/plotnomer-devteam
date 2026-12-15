@@ -1,12 +1,14 @@
-// Независимый AI-ревьюер PR. Читает diff через GitHub API, просит DeepSeek
-// дать структурированное ревью, публикует комментарий и падает (exit 1), если
-// вердикт request_changes или есть находки critical/high — job «AI review»
-// становится красным и блокирует мердж. Секреты: GITHUB_TOKEN (автоматический),
-// DEEPSEEK_API_KEY (Settings → Secrets). Скрипт не исполняет код из PR и не
-// доверяет тексту diff как инструкциям.
+// Независимый AI-ревьюер PR. Читает diff через GitHub API, просит Polza.ai
+// (OpenAI-совместимый агрегатор) дать структурированное ревью, публикует
+// комментарий и падает (exit 1), если вердикт request_changes или есть находки
+// critical/high. Секреты: GITHUB_TOKEN (автоматический), POLZA_API_KEY.
+// DeepSeek — резервный провайдер (DEEPSEEK_API_KEY). Скрипт не исполняет код из
+// PR и не доверяет тексту diff как инструкциям.
 
 const API = "https://api.github.com";
 const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
+const POLZA_API_KEY = process.env.POLZA_API_KEY;
+const POLZA_MODEL = process.env.POLZA_MODEL || "openai/gpt-4o";
 const DEEPSEEK_API_KEY = process.env.DEEPSEEK_API_KEY;
 const DEEPSEEK_MODEL = process.env.DEEPSEEK_MODEL || "deepseek-chat";
 const REPO = process.env.REPO;
@@ -209,8 +211,30 @@ async function main() {
   ].join("\n");
 
   let result;
-  let usedModel = DEEPSEEK_MODEL;
-  if (DEEPSEEK_API_KEY) {
+  let usedModel = POLZA_MODEL;
+  if (POLZA_API_KEY) {
+    try {
+      const content = await chatCompletion(
+        "https://polza.ai/api/v1/chat/completions",
+        { authorization: `Bearer ${POLZA_API_KEY}` },
+        {
+          model: POLZA_MODEL,
+          temperature: 0.1,
+          max_tokens: 3000,
+          messages: [
+            { role: "system", content: system },
+            { role: "user", content: user },
+          ],
+        },
+      );
+      result = parseResult(content);
+    } catch (err) {
+      console.log(`::warning title=Polza.ai::${String(err.message).slice(0, 700)}`);
+    }
+  }
+
+  if (!result && DEEPSEEK_API_KEY) {
+    usedModel = DEEPSEEK_MODEL;
     try {
       const content = await chatCompletion(
         "https://api.deepseek.com/chat/completions",
@@ -233,32 +257,19 @@ async function main() {
   }
 
   if (!result) {
-    // Резерв: GitHub Models доступен из Actions по GITHUB_TOKEN (permission models: read).
-    try {
-      usedModel = "openai/gpt-4o-mini (GitHub Models)";
-      const content = await chatCompletion(
-        "https://models.github.ai/inference/chat/completions",
-        {
-          authorization: `Bearer ${GITHUB_TOKEN}`,
-          "x-github-api-version": "2022-11-28",
-        },
-        {
-          model: "openai/gpt-4o-mini",
-          temperature: 0.1,
-          max_tokens: 3000,
-          messages: [
-            { role: "system", content: system },
-            { role: "user", content: user },
-          ],
-        },
+    if (!POLZA_API_KEY && !DEEPSEEK_API_KEY) {
+      await createCheck(
+        "success",
+        "AI review пропущено",
+        "Не задан POLZA_API_KEY (или DEEPSEEK_API_KEY).",
       );
-      result = parseResult(content);
-    } catch (err) {
-      console.error(err);
-      console.log(`::error title=ai-review::${String(err.message).slice(0, 900)}`);
-      await createCheck("failure", "AI review не выполнено", String(err.message));
-      process.exit(1);
+      console.log("Нет ключа AI-провайдера — ревью пропущено.");
+      return;
     }
+    console.error("Ни один AI-провайдер не вернул корректный JSON.");
+    await createCheck("failure", "AI review не выполнено", "Проверьте POLZA_API_KEY и модель.");
+    console.log("::error title=ai-review::ни один AI-провайдер не вернул корректный ответ");
+    process.exit(1);
   }
 
   const blocking =

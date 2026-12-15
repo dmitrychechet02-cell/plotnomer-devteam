@@ -9,7 +9,6 @@ on:
 permissions:
   contents: read
   pull-requests: write
-  models: read
 
 concurrency:
   group: ai-review-${{ github.event.pull_request.number }}
@@ -28,6 +27,8 @@ jobs:
       - name: Запустить ревьюера
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          POLZA_API_KEY: ${{ secrets.POLZA_API_KEY }}
+          POLZA_MODEL: openai/gpt-4o
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           DEEPSEEK_MODEL: deepseek-chat
           REPO: ${{ github.repository }}
