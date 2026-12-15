@@ -335,6 +335,178 @@ TT_TEST(app_alarm_records_events_and_beeps)
     TT_ASSERT_EQ(app_journal_at(1u)->flags, 0u);
 }
 
+/*
+ * Точное значение плотности на входе приложения: отключаем внесённые датчиком
+ * усиление и смещение, чтобы проверять границы гистерезиса в мкг/м³.
+ */
+static void set_exact_density(int32_t mkg_m3)
+{
+    sensor_sim_set_data_error(false);
+    sensor_sim_set_density(mkg_m3);
+}
+
+TT_TEST(app_alarm_low_hysteresis)
+{
+    start();
+    set_exact_density(899000); /* low - 1000: вход ниже порога */
+    app_poll_now();
+    TT_ASSERT(app_alarm_active());
+
+    set_exact_density(900000); /* ровно low: тревога держится */
+    app_poll_now();
+    TT_ASSERT(app_alarm_active());
+
+    set_exact_density(904999); /* low + h - 1: ещё в мёртвой зоне */
+    app_poll_now();
+    TT_ASSERT(app_alarm_active());
+
+    set_exact_density(905000); /* low + h: выход из тревоги */
+    app_poll_now();
+    TT_ASSERT(!app_alarm_active());
+
+    set_exact_density(900000); /* ровно low: повторного входа нет */
+    app_poll_now();
+    TT_ASSERT(!app_alarm_active());
+
+    set_exact_density(899999); /* low - 1: вход */
+    app_poll_now();
+    TT_ASSERT(app_alarm_active());
+}
+
+TT_TEST(app_alarm_high_hysteresis)
+{
+    start();
+    set_exact_density(1100001); /* high + 1: вход выше порога */
+    app_poll_now();
+    TT_ASSERT(app_alarm_active());
+
+    set_exact_density(1100000); /* ровно high: тревога держится */
+    app_poll_now();
+    TT_ASSERT(app_alarm_active());
+
+    set_exact_density(1095001); /* high - h + 1: ещё в мёртвой зоне */
+    app_poll_now();
+    TT_ASSERT(app_alarm_active());
+
+    set_exact_density(1095000); /* high - h: выход из тревоги */
+    app_poll_now();
+    TT_ASSERT(!app_alarm_active());
+
+    set_exact_density(1100000); /* ровно high: повторного входа нет */
+    app_poll_now();
+    TT_ASSERT(!app_alarm_active());
+
+    set_exact_density(1100001); /* high + 1: вход */
+    app_poll_now();
+    TT_ASSERT(app_alarm_active());
+}
+
+TT_TEST(app_alarm_narrow_band_clamps_hysteresis)
+{
+    start();
+    set_exact_density(1000000);
+    app_cfg.alarm_low = 1000;
+    app_cfg.alarm_high = 1006; /* ширина 6 кг/м³ < 2h: h = 3 кг/м³ */
+    set_exact_density(999999);
+    app_poll_now();
+    TT_ASSERT(app_alarm_active());
+
+    set_exact_density(1003001); /* середина полосы + 1: тревога держится */
+    app_poll_now();
+    TT_ASSERT(app_alarm_active());
+
+    set_exact_density(1003000); /* ровно середина полосы: выход */
+    app_poll_now();
+    TT_ASSERT(!app_alarm_active());
+
+    set_exact_density(1000000); /* ровно low: входа нет */
+    app_poll_now();
+    TT_ASSERT(!app_alarm_active());
+
+    set_exact_density(999999); /* ниже low: вход */
+    app_poll_now();
+    TT_ASSERT(app_alarm_active());
+}
+
+TT_TEST(app_alarm_disable_clears_instantly)
+{
+    start();
+    set_exact_density(1200000);
+    app_poll_now();
+    TT_ASSERT(app_alarm_active());
+
+    app_cfg.alarm_enabled = false;
+    app_poll_now();
+    TT_ASSERT(!app_alarm_active());
+
+    uint32_t beeps = hal_mock_beep_count();
+    set_exact_density(1200001); /* за порогом, но сигнализация выключена */
+    app_poll_now();
+    TT_ASSERT(!app_alarm_active());
+    TT_ASSERT_EQ(hal_mock_beep_count(), beeps);
+
+    app_cfg.alarm_enabled = true;
+    app_poll_now(); /* включение при значении за порогом — тревога сразу */
+    TT_ASSERT(app_alarm_active());
+}
+
+TT_TEST(app_alarm_journal_only_on_transitions)
+{
+    start();
+    set_exact_density(1000000);
+    hold_btn(BTN_OK, BUTTONS_OK_HOLD_MS);
+    TT_ASSERT(app_settings()->recording);
+
+    set_exact_density(1200000);
+    app_poll_now();
+    TT_ASSERT(app_alarm_active());
+    TT_ASSERT_EQ(app_journal_count(), 1u);
+    TT_ASSERT_EQ(app_journal_at(0u)->src, JOURNAL_SRC_ALARM);
+    TT_ASSERT_EQ(app_journal_at(0u)->flags, 1u);
+
+    uint32_t beeps = hal_mock_beep_count();
+    /* колебания в мёртвой зоне не дают событий журнала и писков */
+    set_exact_density(1099000);
+    app_poll_now();
+    set_exact_density(1100000);
+    app_poll_now();
+    set_exact_density(1096000);
+    app_poll_now();
+    TT_ASSERT(app_alarm_active());
+    TT_ASSERT_EQ(app_journal_count(), 1u);
+    TT_ASSERT_EQ(hal_mock_beep_count(), beeps);
+
+    set_exact_density(1095000);
+    app_poll_now();
+    TT_ASSERT(!app_alarm_active());
+    TT_ASSERT_EQ(app_journal_count(), 2u);
+    TT_ASSERT_EQ(app_journal_at(1u)->src, JOURNAL_SRC_ALARM);
+    TT_ASSERT_EQ(app_journal_at(1u)->flags, 0u);
+
+    /* повторные колебания у порога выхода не возвращают тревогу */
+    set_exact_density(1096000);
+    app_poll_now();
+    set_exact_density(1100000);
+    app_poll_now();
+    TT_ASSERT(!app_alarm_active());
+    TT_ASSERT_EQ(app_journal_count(), 2u);
+}
+
+TT_TEST(app_alarm_invalid_measurement_clears)
+{
+    start();
+    set_exact_density(1200000);
+    app_poll_now();
+    TT_ASSERT(app_alarm_active());
+
+    sensor_sim_set_link_fault(SENSOR_LINK_TIMEOUT); /* связь теряется через 3 цикла */
+    for (uint8_t i = 0u; i < 3u; i++) {
+        app_poll_now();
+    }
+    TT_ASSERT(!app_meas_valid());
+    TT_ASSERT(!app_alarm_active());
+}
+
 TT_TEST(app_journal_clear_needs_confirm)
 {
     start();

@@ -4,7 +4,7 @@
 
 | Контур             | Где          | Сколько | Чем                                                                                  |
 | ------------------ | ------------ | ------- | ------------------------------------------------------------------------------------ |
-| Unit (C)           | `tests/unit` | 100     | собственный раннер `tt.h`, LLVM-MinGW/gcc, ASan + UBSan, `-Werror`                   |
+| Unit (C)           | `tests/unit` | 106     | собственный раннер `tt.h`, LLVM-MinGW/gcc, ASan + UBSan, `-Werror`                   |
 | E2E                | `tests/e2e`  | 9       | Playwright + Chromium, реальное wasm-ядро                                            |
 | Статический анализ | CI           | —       | clang-format, `-Wall -Wextra -Werror -Wshadow -Wpedantic`, ESLint, Prettier, Semgrep |
 | Покрытие           | локально     | —       | `make coverage` (lcov/genhtml), в CI не гоняется                                     |
@@ -13,7 +13,7 @@
 
 ```bash
 npm run verify        # lint + unit + e2e одной командой
-npm test              # 100 unit
+npm test              # 106 unit
 npm run test:e2e      # 9 e2e
 npm run lint          # C + JS
 npm run test:coverage # Unix: lcov + genhtml (локально)
@@ -32,6 +32,7 @@ npm run test:coverage # Unix: lcov + genhtml (локально)
 | Питание      | предупреждение 2.2 В и отключение 2.0 В, пробуждение, таймаут экрана                    | `app_battery_warning_and_shutdown`, `app_screen_timeout_wakes_on_key`                                                          |
 | UI           | правка значений с ограничением min/max, выбор и переключение, «назад» на корне          | `menu_value_edit_clamps_to_range`, `menu_choice_cycles`, `app_ok_opens_menu_and_back_returns_home`                             |
 | Строки/шрифт | битый UTF-8, отсутствующий глиф, полный набор ASCII/кириллицы                           | `utf8_broken_sequence_gives_replacement`, `font_unknown_codepoint_falls_back`                                                  |
+| Тревоги      | гистерезис ±5 кг/м³: дребезг у порога не даёт событий, кламп узкой полосы               | `app_alarm_low_hysteresis`, `app_alarm_high_hysteresis`, `app_alarm_narrow_band_clamps_hysteresis`, `app_alarm_journal_only_on_transitions`, `app_alarm_disable_clears_instantly`, `app_alarm_invalid_measurement_clears` |
 
 ## Границы
 
@@ -44,6 +45,8 @@ npm run test:coverage # Unix: lcov + genhtml (локально)
 - Меню: прокрутка при 6 пунктах в подменю «Измерение», заворот вверх/вниз.
 - Единицы: кг/м³ ↔ г/см³ на главном экране, в журнале, порогах и CSV; сброс настроек
   возвращает кг/м³.
+- Тревоги: ровно на пороге входа и на пороге выхода, ±1 мкг/м³, кламп гистерезиса в узкой
+  полосе, отключение сигнализации и невалидное измерение снимают тревогу сразу.
 
 ## E2E-сценарии
 
