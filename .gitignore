@@ -33,6 +33,12 @@ playwright-report/
 CLAUDE.local.md
 .codex/*.local.toml
 
+# изолированные рабочие пространства агентов
+.worktrees/
+
+# локальные пути C-тулчейна агента (не коммитим)
+team/toolchain.local.json
+
 # редакторы и ОС
 .vscode/
 .idea/

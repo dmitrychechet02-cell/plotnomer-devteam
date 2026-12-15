@@ -1,0 +1,21 @@
+{
+  "goal": "nightly-green",
+  "description": "Фоновая петля /goal: полный контур качества и проверка handoff-артефактов.",
+  "maxRounds": 2,
+  "budgetMinutes": 25,
+  "steps": [
+    {
+      "name": "full-verify",
+      "command": "node",
+      "args": ["scripts/team/verify.mjs", "--full"],
+      "timeoutMinutes": 15
+    },
+    {
+      "name": "handoff-check",
+      "command": "node",
+      "args": ["scripts/team/check-handoff.mjs"],
+      "timeoutMinutes": 2
+    }
+  ],
+  "escalation": "build/goal-loop/HITL-nightly-green.md"
+}

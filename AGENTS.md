@@ -74,3 +74,19 @@ clang-format, `-Werror`, ESLint, Prettier; менеджер пакетов — n
 - `git push`, `git push --force`, `git reset --hard`, `rm -rf` — только человек.
 - Ослаблять проверки: отключать `-Werror`, удалять или пропускать тесты, чтобы «позеленело».
 - Подключать в ядро сторонние библиотеки и libc (кроме `src/hal/web/libc_shim.c`).
+
+## Мульти-агентная команда
+
+ДЗ «Мульти-агентная разработка — DevOps-команда из AI». Источник истины — `team/team.json`,
+правила ролей — `team/roles/<role>/AGENTS.md`, схема — `docs/team.md`.
+
+- Каждый агент работает только в своём worktree `.worktrees/<role>` и своей ветке; задачи
+  выдаются handoff-файлами `docs/handoff/HO-*.md`, результаты — `*-result.md`.
+- Результат агента не мерджится без отчёта QA `docs/reviews/REV-*.md` с вердиктом `approve`.
+- Бюджеты токенов/времени и HITL-триггеры — в `team/team.json`; на 80% бюджета агент
+  предупреждает, на 100% — останавливается.
+- Проверка агента: `node scripts/team/verify.mjs --c` (backend), `--web` (frontend),
+  `--full` (интеграция). Фоновая петля: `node scripts/team/goal-loop.mjs --goal nightly`;
+  cron — `.github/workflows/nightly.yml`.
+- Правила push/merge/секретов из раздела выше действуют без исключений.
+

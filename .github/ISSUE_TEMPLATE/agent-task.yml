@@ -1,0 +1,48 @@
+name: Задача агенту
+description: Handoff-бриф для backend, frontend или QA
+title: "[HO-XXX] "
+labels: []
+body:
+  - type: input
+    id: handoff
+    attributes:
+      label: Handoff-файл
+      description: Путь в docs/handoff/
+      placeholder: docs/handoff/HO-001-backend.md
+    validations:
+      required: true
+  - type: dropdown
+    id: role
+    attributes:
+      label: Роль
+      options:
+        - backend
+        - frontend
+        - qa
+    validations:
+      required: true
+  - type: input
+    id: budget
+    attributes:
+      label: Бюджет (токены / минуты)
+      placeholder: "120000 / 45"
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Критерии приёмки
+      description: Скопировать из handoff, не пересказывать
+    validations:
+      required: true
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Правила
+      options:
+        - label: Работать только в своём worktree
+          required: true
+        - label: Не пушить, не мерджить, не ослаблять проверки
+          required: true
+        - label: Заполнить отчёт и пройти QA до мерджа
+          required: true

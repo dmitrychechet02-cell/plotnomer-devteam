@@ -1,0 +1,179 @@
+{
+  "version": 1,
+  "project": "plotnomer-menu-emu",
+  "homework": "Мульти-агентная разработка — DevOps-команда из AI",
+  "baseBranch": "feat/devteam",
+  "protectedBranches": ["main", "feat/devteam"],
+  "worktrees": {
+    "dir": ".worktrees",
+    "naming": "{role}",
+    "note": "Каждый агент работает только в своём worktree; ветки не пересекаются."
+  },
+  "handoff": {
+    "dir": "docs/handoff",
+    "template": "team/handoff/TEMPLATE.md",
+    "schema": "team/handoff/schema.json",
+    "naming": "HO-<NNN>-<role>[-result].md",
+    "requiredSections": [
+      "Контекст",
+      "Задача",
+      "Границы",
+      "Критерии приёмки",
+      "Как проверить",
+      "Формат отчёта"
+    ]
+  },
+  "qa": {
+    "reports": "docs/reviews",
+    "reportNaming": "REV-<NNN>-<task>.md",
+    "verdicts": ["approve", "changes_requested", "blocked"],
+    "gate": "approve",
+    "module": 6
+  },
+  "budgets": {
+    "taskTokens": 120000,
+    "taskMinutes": 45,
+    "qaTokens": 90000,
+    "qaMinutes": 30,
+    "orchestratorTokens": 250000,
+    "warnAtPercent": 80,
+    "hardStopAtPercent": 100
+  },
+  "escalation": {
+    "hitlDir": "docs/handoff",
+    "triggers": [
+      "нужно изменить API/поведение вне границ задачи",
+      "две неудачные попытки подряд по одной причине",
+      "бюджет токенов/времени исчерпан на 80%",
+      "нужен git push, force, reset --hard или правка секретов",
+      "тест приходится ослабить, чтобы «позеленело»"
+    ]
+  },
+  "roles": [
+    {
+      "id": "orchestrator",
+      "title": "Оркестратор",
+      "rules": "team/roles/orchestrator/AGENTS.md",
+      "worktree": ".",
+      "branch": "feat/devteam",
+      "writeScope": [
+        "team/",
+        "scripts/team/",
+        "docs/handoff/",
+        "docs/metrics/",
+        "docs/team.md",
+        "docs/reviews/",
+        ".github/"
+      ],
+      "permissions": {
+        "git": ["branch", "merge", "worktree", "commit"],
+        "forbidden": ["push", "push --force", "reset --hard", "правка .env и секретов"]
+      }
+    },
+    {
+      "id": "backend",
+      "title": "Backend (C-ядро)",
+      "rules": "team/roles/backend/AGENTS.md",
+      "worktree": ".worktrees/backend",
+      "branch": "feat/alarm-hysteresis",
+      "task": "HO-001-backend",
+      "writeScope": ["src/app/", "tests/unit/", "docs/handoff/HO-001-backend-result.md"],
+      "permissions": {
+        "git": ["commit"],
+        "forbidden": ["push", "merge", "reset --hard", "web/", "tests/e2e/"]
+      }
+    },
+    {
+      "id": "frontend",
+      "title": "Frontend (веб-эмулятор)",
+      "rules": "team/roles/frontend/AGENTS.md",
+      "worktree": ".worktrees/frontend",
+      "branch": "feat/journal-filter",
+      "task": "HO-002-frontend",
+      "writeScope": ["web/", "tests/e2e/", "docs/handoff/HO-002-frontend-result.md"],
+      "permissions": {
+        "git": ["commit"],
+        "forbidden": ["push", "merge", "reset --hard", "src/", "Makefile"]
+      }
+    },
+    {
+      "id": "qa",
+      "title": "QA / Review",
+      "rules": "team/roles/qa/AGENTS.md",
+      "worktree": ".worktrees/qa",
+      "branch": "qa/review-001",
+      "task": "HO-003-qa",
+      "writeScope": ["docs/reviews/", "docs/qa.md", "docs/handoff/HO-003-qa-result.md"],
+      "permissions": {
+        "git": ["commit", "checkout --detach"],
+        "forbidden": [
+          "push",
+          "merge",
+          "reset --hard",
+          "правка src/",
+          "правка web/",
+          "правка tests/"
+        ]
+      }
+    },
+    {
+      "id": "bench-solo",
+      "title": "Baseline: один агент",
+      "rules": "team/roles/backend/AGENTS.md",
+      "worktree": ".worktrees/solo",
+      "branch": "bench/solo",
+      "task": "BENCH-solo",
+      "writeScope": [
+        "src/app/",
+        "tests/unit/",
+        "web/",
+        "tests/e2e/",
+        "docs/handoff/BENCH-solo-result.md"
+      ],
+      "permissions": {
+        "git": ["commit"],
+        "forbidden": ["push", "merge", "reset --hard"]
+      }
+    }
+  ],
+  "tasks": [
+    {
+      "id": "HO-001-backend",
+      "title": "Гистерезис тревоги по плотности",
+      "role": "backend",
+      "branch": "feat/alarm-hysteresis",
+      "worktree": ".worktrees/backend",
+      "handoff": "docs/handoff/HO-001-backend.md",
+      "result": "docs/handoff/HO-001-backend-result.md",
+      "review": "docs/reviews/REV-001-alarm-hysteresis.md"
+    },
+    {
+      "id": "HO-002-frontend",
+      "title": "Журнал: фильтр по источнику и постраничный просмотр",
+      "role": "frontend",
+      "branch": "feat/journal-filter",
+      "worktree": ".worktrees/frontend",
+      "handoff": "docs/handoff/HO-002-frontend.md",
+      "result": "docs/handoff/HO-002-frontend-result.md",
+      "review": "docs/reviews/REV-002-journal-filter.md"
+    }
+  ],
+  "backgroundWorkflow": {
+    "goalLoop": {
+      "script": "scripts/team/goal-loop.mjs",
+      "config": "team/goals/nightly.json",
+      "state": "build/goal-loop/"
+    },
+    "cron": {
+      "workflow": ".github/workflows/nightly.yml",
+      "schedule": "17 3 * * *",
+      "timezone": "UTC"
+    }
+  },
+  "metrics": {
+    "dir": "docs/metrics",
+    "raw": "docs/metrics/runs.json",
+    "method": "DSH session_projcache: tokenUsage.totals (uncachedInputTokens + outputTokens), sessionStats (llmMs/toolMs/steps)",
+    "script": "scripts/team/measure.mjs"
+  }
+}

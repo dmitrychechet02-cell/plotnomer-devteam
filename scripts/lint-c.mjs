@@ -1,5 +1,13 @@
 // Те же C-проверки, что в make lint; Windows использует локальный LLVM-MinGW.
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import {
+  closeSync,
+  existsSync,
+  mkdirSync,
+  openSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 
@@ -59,7 +67,24 @@ let log = "";
 function check(label, command, args, checkEnv = env) {
   console.log(label);
   log += `${label}\n`;
-  const result = spawnSync(command, args, { cwd: root, env: checkEnv, encoding: "utf8" });
+  // Файлы вместо pipe: в песочнице агента pipe-процессы запрещены.
+  const outPath = join(root, "build/tmp-lint-stdout.log");
+  const errPath = join(root, "build/tmp-lint-stderr.log");
+  const outFd = openSync(outPath, "w");
+  const errFd = openSync(errPath, "w");
+  let result;
+  try {
+    result = spawnSync(command, args, {
+      cwd: root,
+      env: checkEnv,
+      stdio: ["ignore", outFd, errFd],
+    });
+  } finally {
+    closeSync(outFd);
+    closeSync(errFd);
+  }
+  result.stdout = readFileSync(outPath, "utf8");
+  result.stderr = readFileSync(errPath, "utf8");
   const output = `${result.stdout ?? ""}${result.stderr ?? ""}${result.error?.message ?? ""}`;
   log += output;
   if (output) process.stdout.write(output);

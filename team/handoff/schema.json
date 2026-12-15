@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Handoff-артефакт агента",
+  "type": "object",
+  "required": ["id", "from", "to", "role", "branch", "worktree", "budget", "sections"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^HO-[0-9]{3}(-[a-z]+)?$" },
+    "from": { "enum": ["orchestrator", "backend", "frontend", "qa"] },
+    "to": { "enum": ["backend", "frontend", "qa", "orchestrator"] },
+    "role": { "enum": ["backend", "frontend", "qa", "orchestrator"] },
+    "branch": { "type": "string", "pattern": "^(feat|fix|qa|bench)/" },
+    "worktree": { "type": "string", "pattern": "^(\\.worktrees/[a-z-]+|\\.)$" },
+    "budget": {
+      "type": "object",
+      "required": ["tokens", "minutes"],
+      "properties": {
+        "tokens": { "type": "integer", "minimum": 1000 },
+        "minutes": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "dependsOn": { "type": ["string", "null"] },
+    "sections": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 6
+    },
+    "result": { "type": ["string", "null"] }
+  },
+  "additionalProperties": false
+}

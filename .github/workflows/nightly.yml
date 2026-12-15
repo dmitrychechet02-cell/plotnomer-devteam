@@ -1,0 +1,111 @@
+# Фоновый workflow команды: ночная петля /goal и cron-задача.
+# Гоняет полный контур качества и проверку handoff; при падении открывает issue.
+name: Dev-team nightly
+
+on:
+  schedule:
+    - cron: "17 3 * * *" # каждый день в 03:17 UTC
+  workflow_dispatch:
+    inputs:
+      max_rounds:
+        description: "Сколько раундов петли /goal делать"
+        required: false
+        default: "1"
+      budget_minutes:
+        description: "Бюджет петли, минут"
+        required: false
+        default: "25"
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: dev-team-nightly
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: "20"
+
+jobs:
+  goal-loop:
+    name: "Петля /goal: verify + handoff"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Установить C-тулчейн
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang lld clang-format gcc make
+          python3 -m pip install --user --break-system-packages clang-format==23.1.3
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - run: npm ci
+
+      - name: Установить Chromium для e2e
+        run: npx playwright install --with-deps chromium
+
+      - name: Петля /goal
+        env:
+          MAX_ROUNDS: ${{ github.event.inputs.max_rounds || '1' }}
+          BUDGET_MINUTES: ${{ github.event.inputs.budget_minutes || '25' }}
+        run: |
+          node scripts/team/goal-loop.mjs \
+            --goal nightly \
+            --max-rounds "$MAX_ROUNDS" \
+            --budget-min "$BUDGET_MINUTES"
+
+      - name: Артефакты петли
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: goal-loop-${{ github.run_id }}
+          path: |
+            build/goal-loop
+            playwright-report
+            test-results
+
+      - name: Открыть/обновить issue при падении
+        if: failure()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const title = `[nightly] Петля /goal красная — ${new Date().toISOString().slice(0, 10)}`;
+            const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const body = [
+              `Ночная петля \`/goal\` не достигла цели.`,
+              "",
+              `- Запуск: ${runUrl}`,
+              `- Артефакты: \`goal-loop-${context.runId}\``,
+              "- Что делать: открыть лог `build/goal-loop/*.jsonl`, устранить причину, перезапустить `workflow_dispatch`.",
+              "",
+              "Порог эскалации — `team/team.json → escalation`.",
+            ].join("\n");
+            const issues = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: "open",
+              per_page: 100,
+            });
+            const existing = issues.data.find((issue) => issue.title === title);
+            if (existing) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: existing.number,
+                body,
+              });
+            } else {
+              await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title,
+                body,
+              });
+            }

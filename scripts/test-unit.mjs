@@ -1,5 +1,13 @@
 // Повторяемый прогон C-тестов: Makefile на Unix, LLVM-MinGW с ASan/UBSan на Windows.
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import {
+  closeSync,
+  existsSync,
+  mkdirSync,
+  openSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 
@@ -10,7 +18,25 @@ if (process.argv.length > 3) {
   process.exit(1);
 }
 function run(command, args, env = process.env) {
-  const result = spawnSync(command, args, { cwd: root, env, encoding: "utf8" });
+  // Пишем вывод в файлы, а не в pipe: в песочнице агента pipe-процессы запрещены.
+  const outPath = join(root, "build/tmp-unit-stdout.log");
+  const errPath = join(root, "build/tmp-unit-stderr.log");
+  mkdirSync(join(root, "build"), { recursive: true });
+  const outFd = openSync(outPath, "w");
+  const errFd = openSync(errPath, "w");
+  let result;
+  try {
+    result = spawnSync(command, args, {
+      cwd: root,
+      env,
+      stdio: ["ignore", outFd, errFd],
+    });
+  } finally {
+    closeSync(outFd);
+    closeSync(errFd);
+  }
+  result.stdout = readFileSync(outPath, "utf8");
+  result.stderr = readFileSync(errPath, "utf8");
   if (result.stdout) process.stdout.write(result.stdout);
   if (result.stderr) process.stderr.write(result.stderr);
   if (result.error) console.error(result.error.message);
