@@ -6,6 +6,8 @@ deploy/
 
 # отчёты качества и деплоя
 coverage.xml
+coverage.info
+coverage.log
 coverage-summary.txt
 audit-report.json
 semgrep.sarif
