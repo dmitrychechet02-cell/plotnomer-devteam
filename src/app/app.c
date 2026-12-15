@@ -16,13 +16,14 @@
 #include "fmt.h"
 #include "i18n.h"
 
-#define APP_SENSOR_ATTEMPTS   3u
-#define APP_LINK_LOST_CYCLES  3u
-#define APP_ALARM_REBEEP_MS   5000u
-#define APP_LOW_BATTERY_MV    2200u
-#define APP_SHUTDOWN_MV       2000u
-#define APP_POLL_MAX_PER_TICK 256u
-#define APP_LOG_MAX_PER_TICK  256u
+#define APP_SENSOR_ATTEMPTS      3u
+#define APP_LINK_LOST_CYCLES     3u
+#define APP_ALARM_REBEEP_MS      5000u
+#define APP_ALARM_HYSTERESIS_MKG 5000
+#define APP_LOW_BATTERY_MV       2200u
+#define APP_SHUTDOWN_MV          2000u
+#define APP_POLL_MAX_PER_TICK    256u
+#define APP_LOG_MAX_PER_TICK     256u
 
 app_settings_t app_cfg;
 app_meas_t app_m;
@@ -450,15 +451,30 @@ bool app_send_config(const proto_config_t *cfg)
 
 /* ---------- тревоги и события ---------- */
 
+/*
+ * Гистерезис тревоги: вход — по порогам (d < low || d > high), выход — только
+ * когда значение вернулось в «мёртвую зону» [low + h, high - h]. Так дребезг
+ * плотности у порога не даёт повторных событий журнала и писков бузера.
+ * В узкой полосе (high - low <= 2h) h уменьшается до половины ширины, иначе
+ * зона выхода оказалась бы пустой.
+ */
 static void update_alarm(void)
 {
+    bool was = app_m.alarm_active;
     bool active = false;
     if (app_cfg.alarm_enabled && app_meas_valid()) {
         int32_t low = (int32_t)app_cfg.alarm_low * 1000;
         int32_t high = (int32_t)app_cfg.alarm_high * 1000;
-        active = app_m.density_mkg_m3 < low || app_m.density_mkg_m3 > high;
+        int32_t h = APP_ALARM_HYSTERESIS_MKG;
+        if (high - low <= 2 * h) {
+            h = (high - low) / 2;
+        }
+        if (was) {
+            active = app_m.density_mkg_m3 < low + h || app_m.density_mkg_m3 > high - h;
+        } else {
+            active = app_m.density_mkg_m3 < low || app_m.density_mkg_m3 > high;
+        }
     }
-    bool was = app_m.alarm_active;
     app_m.alarm_active = active;
     if (active != was) {
         if (app_cfg.recording) {
