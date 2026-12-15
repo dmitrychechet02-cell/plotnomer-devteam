@@ -42,6 +42,14 @@ jobs:
         run: npm test
       - name: Покрытие unit-тестов
         run: |
+          # На ubuntu-latest gcov может называться gcov-13/gcov-14.
+          if ! command -v gcov >/dev/null 2>&1; then
+            GCOV_BIN=$(ls /usr/bin/gcov-* 2>/dev/null | head -n 1)
+            if [ -n "$GCOV_BIN" ]; then
+              sudo ln -sf "$GCOV_BIN" /usr/local/bin/gcov
+            fi
+          fi
+          gcov --version || true
           gcc --version | head -n 1
           lcov --version
           set +e
