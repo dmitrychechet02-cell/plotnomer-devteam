@@ -4,15 +4,15 @@
 
 Workflow `.github/workflows/ci.yml` — на каждый `pull_request` и на push в `main`:
 
-| Проверка (check)                    | Что делает                                                                                         |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `C: lint + unit + coverage`         | clang-format, ARM freestanding `-Werror`, wasm-сборка, 100 unit-тестов с ASan/UBSan, покрытие lcov |
-| `JS: lint`                          | ESLint + Prettier для `web/`, `scripts/`, `tests/e2e/`, `.github/`                                 |
-| `E2E: Playwright`                   | сборка wasm + 9 сценариев в Chromium                                                               |
-| `Security: audit + secrets + OWASP` | `npm audit` (прод — блокирующе), gitleaks, Semgrep `p/owasp-top-ten`                               |
-| `Docker: build + healthcheck`       | сборка образа, запуск контейнера, проверка `/healthz` и CSP                                        |
-| `AI review`                         | независимый ревьюер DeepSeek по diff PR (workflow `ai-review.yml`)                                 |
-| `Deploy: Vercel`                    | только push в `main`: wasm + healthz → Vercel → smoke-check прода                                  |
+| Проверка (check)                    | Что делает                                                                          |
+| ----------------------------------- | ----------------------------------------------------------------------------------- |
+| `C: lint + unit`                    | clang-format, ARM freestanding `-Werror`, wasm-сборка, 100 unit-тестов с ASan/UBSan |
+| `JS: lint`                          | ESLint + Prettier для `web/`, `scripts/`, `tests/e2e/`, `.github/`                  |
+| `E2E: Playwright`                   | сборка wasm + 9 сценариев в Chromium                                                |
+| `Security: audit + secrets + OWASP` | `npm audit` (прод — блокирующе), gitleaks, Semgrep `p/owasp-top-ten`                |
+| `Docker: build + healthcheck`       | сборка образа, запуск контейнера, проверка `/healthz` и CSP                         |
+| `AI review`                         | независимый ревьюер DeepSeek по diff PR (workflow `ai-review.yml`)                  |
+| `Deploy: Vercel`                    | только push в `main`: wasm + healthz → Vercel → smoke-check прода                   |
 
 Все проверки, кроме `Deploy`, обязательны для мерджа. `Deploy` запускается после мерджа.
 
@@ -22,7 +22,7 @@ Workflow `.github/workflows/ci.yml` — на каждый `pull_request` и на
 
 - [x] Require a pull request before merging (1 approval не обязателен, если ревью делает агент)
 - [x] Require status checks to pass before merging
-  - `C: lint + unit + coverage`
+  - `C: lint + unit`
   - `JS: lint`
   - `E2E: Playwright`
   - `Security: audit + secrets + OWASP`
@@ -80,7 +80,6 @@ node scripts/build-healthz.mjs
 
 ## Отчёты
 
-- покрытие: артефакт `coverage` + summary в job `C: lint + unit + coverage`;
 - аудит: артефакт `security-reports` (`audit-report.json`, `semgrep.sarif`);
 - e2e при падении: артефакт `playwright-report`;
 - деплой: URL и ссылка на health в summary job `Deploy: Vercel`.

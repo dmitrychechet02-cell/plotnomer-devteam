@@ -178,18 +178,18 @@ npm install
 npm start                # собрать web/build/emu.wasm и открыть http://localhost:8080
 ```
 
-| Команда                 | Что делает                                                         |
-| ----------------------- | ------------------------------------------------------------------ |
-| `npm test`              | C unit-тесты (100), Windows — LLVM-MinGW + ASan/UBSan, Unix — Make |
-| `npm run test:e2e`      | e2e в Chromium (9 сценариев)                                       |
-| `npm run test:coverage` | покрытие lcov (Unix/CI) → `coverage-summary.txt`, `coverage.info`  |
-| `npm run healthz`       | собрать `web/healthz.json` для статического деплоя                 |
-| `npm run build`         | собрать `web/build/emu.wasm`                                       |
-| `npm run lint:c`        | ARM freestanding + wasm + clang-format всех C-файлов               |
-| `npm run lint:js`       | ESLint + Prettier для web/tests/e2e/scripts                        |
-| `npm run lint`          | всё C + JS                                                         |
-| `npm run screenshots`   | переснять экраны в `docs/screenshots/`                             |
-| `make fonts`            | перегенерировать шрифт и иконки (нужен Python 3)                   |
+| Команда                 | Что делает                                                               |
+| ----------------------- | ------------------------------------------------------------------------ |
+| `npm test`              | C unit-тесты (100), Windows — LLVM-MinGW + ASan/UBSan, Unix — Make       |
+| `npm run test:e2e`      | e2e в Chromium (9 сценариев)                                             |
+| `npm run test:coverage` | покрытие lcov (Unix, локально) → `coverage-summary.txt`, `coverage.info` |
+| `npm run healthz`       | собрать `web/healthz.json` для статического деплоя                       |
+| `npm run build`         | собрать `web/build/emu.wasm`                                             |
+| `npm run lint:c`        | ARM freestanding + wasm + clang-format всех C-файлов                     |
+| `npm run lint:js`       | ESLint + Prettier для web/tests/e2e/scripts                              |
+| `npm run lint`          | всё C + JS                                                               |
+| `npm run screenshots`   | переснять экраны в `docs/screenshots/`                                   |
+| `make fonts`            | перегенерировать шрифт и иконки (нужен Python 3)                         |
 
 `make test` на Unix запускает C-тесты; `make wasm` собирает wasm; `make lint` — ARM + wasm +
 clang-format. Для e2e один раз установите Chromium: `npx playwright install chromium`.
@@ -240,7 +240,7 @@ freestanding, без libc и динамической памяти. Для пе�
 ## Качество и эксплуатация
 
 - **CI** на каждый PR и push в `main`: clang-format, ARM freestanding, wasm, 100 unit-тестов
-  (ASan/UBSan), покрытие, ESLint/Prettier, 9 e2e в Chromium, `npm audit`, gitleaks, Semgrep
+  (ASan/UBSan), ESLint/Prettier, 9 e2e в Chromium, `npm audit`, gitleaks, Semgrep
   OWASP, сборка и healthcheck Docker-образа. Мердж в `main` заблокирован до зелёного CI.
 - **AI-ревью**: на каждый PR DeepSeek читает diff и публикует ревью; при критичных находках
   check `AI review` блокирует мердж ([docs/ci.md](docs/ci.md)).
