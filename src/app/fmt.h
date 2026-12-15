@@ -7,6 +7,17 @@
 #define FMT_BUF_SIZE    16u
 #define FMT_DT_BUF_SIZE 24u
 
+/* Единицы отображения плотности. */
+#define FMT_DENSITY_KG_M3 0u
+#define FMT_DENSITY_G_CM3 1u
+
+/*
+ * Плотность в строку: mkg_m3 — кг/м³ ×1000. В кг/м³ выводится frac_kg знаков,
+ * в г/см³ — всегда 3 знака (0.001 г/см³ = 1 кг/м³), с округлением от нуля.
+ * buf >= FMT_BUF_SIZE. Возвращает buf.
+ */
+char *fmt_density(int32_t mkg_m3, uint8_t unit, uint8_t frac_kg, char *buf);
+
 /*
  * Число с фиксированной точкой в строку.
  * value — целое, у которого frac_in знаков после запятой (2345 при frac_in=2 — это 23.45);

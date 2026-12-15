@@ -63,6 +63,7 @@ static const uint32_t baud_table[APP_BAUD_COUNT] = {9600u, 19200u, 38400u, 57600
 static const uint16_t baud_str_table[APP_BAUD_COUNT] = {STR_B9600, STR_B19200, STR_B38400,
                                                         STR_B57600, STR_B115200};
 static const uint16_t lang_str_table[2] = {STR_LANG_RU, STR_LANG_EN};
+static const uint16_t density_unit_str_table[2] = {STR_KG_M3, STR_G_CM3};
 static const uint16_t medium_str_table[2] = {STR_AIR, STR_WATER};
 
 /* ---------- настройки ---------- */
@@ -71,6 +72,7 @@ static void settings_defaults(void)
 {
     app_cfg.brightness = 8;
     app_cfg.lang = LANG_RU;
+    app_cfg.density_unit = FMT_DENSITY_KG_M3;
     app_cfg.screen_timeout = 3u; /* 60 с */
     app_cfg.poll = 4u;           /* 10 с */
     app_cfg.log_interval = 2u;   /* 10 с */
@@ -155,6 +157,12 @@ uint8_t app_battery_percent(void)
 static const char *format_ref(char *buf, int16_t value)
 {
     return fmt_fixed(value, 1u, 1u, buf);
+}
+
+/* Пороги хранятся в кг/м³, показываются в выбранных единицах. */
+static const char *format_alarm(char *buf, int16_t value)
+{
+    return fmt_density((int32_t)value * 1000, app_cfg.density_unit, 2u, buf);
 }
 
 /* ---------- сервис ---------- */
@@ -757,6 +765,7 @@ static const menu_item_t measure_items[] = {
      .min = 0,
      .max = 3000,
      .step = 1,
+     .format = format_alarm,
      .on_change = on_alarm_low_change},
     {.type = MENU_ITEM_VALUE,
      .label = STR_ALARM_HIGH,
@@ -764,6 +773,7 @@ static const menu_item_t measure_items[] = {
      .min = 0,
      .max = 3000,
      .step = 1,
+     .format = format_alarm,
      .on_change = on_alarm_high_change},
     {.type = MENU_ITEM_TOGGLE,
      .label = STR_ALARM,
@@ -773,6 +783,11 @@ static const menu_item_t measure_items[] = {
      .label = STR_BUZZER,
      .flag = &app_cfg.buzzer_enabled,
      .on_change = on_buzzer_change},
+    {.type = MENU_ITEM_CHOICE,
+     .label = STR_UNITS,
+     .choice = &app_cfg.density_unit,
+     .choices = density_unit_str_table,
+     .choice_count = 2u},
 };
 static const menu_t measure_menu = {STR_MEAS_SUBMENU, measure_items,
                                     (uint8_t)(sizeof(measure_items) / sizeof(measure_items[0]))};

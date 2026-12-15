@@ -30,6 +30,10 @@ uint32_t emu_lang(void);
 
 /* измерение и связь */
 int32_t emu_density_mkg_m3(void);
+const char *emu_density_text(void);      /* плотность в выбранных единицах (как на главном) */
+uint32_t emu_density_unit(void);         /* FMT_DENSITY_* */
+const char *emu_density_unit_text(void); /* «кг/м³» или «г/см³» */
+const char *emu_format_density(int32_t mkg_m3, uint32_t frac_kg);
 int32_t emu_temp_c100(void);
 uint32_t emu_status(void);
 uint32_t emu_raw(void);

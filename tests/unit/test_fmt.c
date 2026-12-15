@@ -34,6 +34,20 @@ TT_TEST(fmt_fixed_milliohms_and_extremes)
     TT_ASSERT_STR(fmt_fixed(42, 0, 3, b), "42"); /* frac_out ограничивается frac_in */
 }
 
+TT_TEST(fmt_density_units_and_rounding)
+{
+    char b[FMT_BUF_SIZE];
+    TT_ASSERT_STR(fmt_density(1000000, FMT_DENSITY_KG_M3, 2, b), "1000.00");
+    TT_ASSERT_STR(fmt_density(1000000, FMT_DENSITY_G_CM3, 2, b), "1.000");
+    TT_ASSERT_STR(fmt_density(1007500, FMT_DENSITY_KG_M3, 2, b), "1007.50");
+    TT_ASSERT_STR(fmt_density(1007500, FMT_DENSITY_G_CM3, 2, b), "1.008");
+    TT_ASSERT_STR(fmt_density(999500, FMT_DENSITY_G_CM3, 2, b), "1.000"); /* 999.5 → 1000 */
+    TT_ASSERT_STR(fmt_density(499, FMT_DENSITY_G_CM3, 1, b), "0.000");
+    TT_ASSERT_STR(fmt_density(500, FMT_DENSITY_G_CM3, 1, b), "0.001");
+    TT_ASSERT_STR(fmt_density(-1007500, FMT_DENSITY_G_CM3, 2, b), "-1.008");
+    TT_ASSERT_STR(fmt_density(0, FMT_DENSITY_KG_M3, 1, b), "0.0");
+}
+
 TT_TEST(fmt_append_chains)
 {
     char b[32];
