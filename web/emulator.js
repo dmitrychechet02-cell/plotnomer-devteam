@@ -5,6 +5,7 @@ const WIDTH = 128;
 const HEIGHT = 64;
 const SCALE = 5;
 const TICK_MS = 100;
+const JOURNAL_PAGE_SIZE = 10;
 
 // Порядок совпадает с btn_id_t (src/input/buttons.h).
 const BUTTONS = {
@@ -85,6 +86,7 @@ const simBatteryRange = document.getElementById("sim-battery-range");
 const simPoll = document.querySelector('[data-testid="sim-poll"]');
 const timeSync = document.querySelector('[data-testid="time-sync"]');
 const journalDownload = document.querySelector('[data-testid="journal-download"]');
+const journalFilterSelect = document.querySelector('[data-testid="journal-filter"]');
 const audioMute = document.getElementById("audio-mute");
 const out = {
   title: document.querySelector('[data-testid="state-title"]'),
@@ -100,6 +102,9 @@ const out = {
   measured: document.querySelector('[data-testid="sim-measured"]'),
   journalSummary: document.querySelector('[data-testid="journal-summary"]'),
   journalPreview: document.querySelector('[data-testid="journal-preview"]'),
+  journalPage: document.querySelector('[data-testid="journal-page"]'),
+  journalPrev: document.querySelector('[data-testid="journal-prev"]'),
+  journalNext: document.querySelector('[data-testid="journal-next"]'),
 };
 
 let wasm = null;
@@ -108,6 +113,10 @@ let paused = false;
 let lastBeepSeq = 0;
 let audioCtx = null;
 let audioMuted = false;
+let journalFilter = "";
+let journalPage = 0;
+let journalCacheKey = "";
+let journalCacheEntries = [];
 
 function readCString(ptr) {
   const mem = new Uint8Array(wasm.memory.buffer);
@@ -280,37 +289,69 @@ function detectBeep(s) {
   playBeep(s.beepPattern);
 }
 
+/** Записи журнала, новые первыми, с учётом фильтра по источнику.
+ * Кэш пересобирается при смене фильтра, количества и seq последней записи. */
+function journalEntries() {
+  const count = wasm.emu_journal_count();
+  const last = count > 0 ? readEntry(count - 1) : null;
+  const key = `${journalFilter}|${count}|${last ? last.seq : 0}`;
+  if (key === journalCacheKey) return journalCacheEntries;
+  const src = journalFilter === "" ? -1 : Number(journalFilter);
+  const entries = [];
+  for (let i = count - 1; i >= 0; i--) {
+    const e = readEntry(i);
+    if (!e) continue;
+    if (src >= 0 && e.src !== src) continue;
+    entries.push(e);
+  }
+  journalCacheKey = key;
+  journalCacheEntries = entries;
+  return entries;
+}
+
+function journalRow(e) {
+  const tr = document.createElement("tr");
+  const cells = [
+    formatShort(e.timestamp),
+    e.status & 1 ? readCString(wasm.emu_format_density(e.densityMkg, 2)) : "—",
+    fmt(e.tempC100 / 100, 1),
+    SOURCE_PREVIEW[e.src] ?? "—",
+  ];
+  for (const text of cells) {
+    const td = document.createElement("td");
+    td.textContent = text;
+    tr.append(td);
+  }
+  return tr;
+}
+
 function updateJournalPreview(s) {
-  out.journalSummary.textContent = `${s.journalCount} / ${s.journalCapacity}`;
+  const entries = journalEntries();
+  const total = s.journalCount;
+  out.journalSummary.textContent =
+    journalFilter === "" ? `${total} / ${s.journalCapacity}` : `${entries.length} из ${total}`;
+
+  const pages = Math.max(1, Math.ceil(entries.length / JOURNAL_PAGE_SIZE));
+  journalPage = Math.min(Math.max(journalPage, 0), pages - 1);
+
   const body = out.journalPreview;
   body.replaceChildren();
-  if (s.journalCount === 0) {
+  if (entries.length === 0) {
     const tr = document.createElement("tr");
     const td = document.createElement("td");
     td.colSpan = 4;
-    td.textContent = "Журнал пуст";
+    td.textContent = total === 0 ? "Журнал пуст" : "Нет записей по фильтру";
     tr.append(td);
     body.append(tr);
-    return;
-  }
-  const first = Math.max(0, s.journalCount - 5);
-  for (let i = s.journalCount - 1; i >= first; i--) {
-    const e = readEntry(i);
-    if (!e) continue;
-    const tr = document.createElement("tr");
-    const cells = [
-      formatShort(e.timestamp),
-      e.status & 1 ? readCString(wasm.emu_format_density(e.densityMkg, 2)) : "—",
-      fmt(e.tempC100 / 100, 1),
-      SOURCE_PREVIEW[e.src] ?? "—",
-    ];
-    for (const text of cells) {
-      const td = document.createElement("td");
-      td.textContent = text;
-      tr.append(td);
+  } else {
+    const start = journalPage * JOURNAL_PAGE_SIZE;
+    for (const e of entries.slice(start, start + JOURNAL_PAGE_SIZE)) {
+      body.append(journalRow(e));
     }
-    body.append(tr);
   }
+  out.journalPage.textContent = `Стр. ${journalPage + 1} из ${pages}`;
+  out.journalPrev.disabled = entries.length === 0 || journalPage === 0;
+  out.journalNext.disabled = entries.length === 0 || journalPage >= pages - 1;
 }
 
 function draw() {
@@ -485,10 +526,8 @@ function pollNow() {
 
 function csv() {
   const lines = ["seq,timestamp,datetime,density_kg_m3,temperature_C,quality,status,source"];
-  const count = wasm.emu_journal_count();
-  for (let i = 0; i < count; i++) {
-    const e = readEntry(i);
-    if (!e) continue;
+  // В файл попадают все записи, прошедшие фильтр, в хронологическом порядке.
+  for (const e of journalEntries().slice().reverse()) {
     const row = [
       e.seq,
       e.timestamp,
@@ -504,12 +543,19 @@ function csv() {
   return `${lines.join("\n")}\n`;
 }
 
+/** Имя файла выгрузки: локальное время прибора, нули в полях. */
+function journalFilename(date = new Date()) {
+  return `plotnomer-journal-${date.getFullYear()}-${p2(date.getMonth() + 1)}-${p2(
+    date.getDate(),
+  )}_${p2(date.getHours())}-${p2(date.getMinutes())}-${p2(date.getSeconds())}.csv`;
+}
+
 function downloadCsv() {
   const blob = new Blob([csv()], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "plotnomer-journal.csv";
+  a.download = journalFilename();
   document.body.append(a);
   a.click();
   a.remove();
@@ -584,6 +630,19 @@ function bindInput() {
   simPoll.addEventListener("click", pollNow);
   timeSync.addEventListener("click", setTimeNow);
   journalDownload.addEventListener("click", downloadCsv);
+  journalFilterSelect.addEventListener("change", () => {
+    journalFilter = journalFilterSelect.value;
+    journalPage = 0;
+    draw();
+  });
+  out.journalPrev.addEventListener("click", () => {
+    journalPage = Math.max(0, journalPage - 1);
+    draw();
+  });
+  out.journalNext.addEventListener("click", () => {
+    journalPage += 1;
+    draw();
+  });
   audioMute.addEventListener("change", () => {
     audioMuted = audioMute.checked;
   });

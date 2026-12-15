@@ -306,6 +306,16 @@
 
         <section class="group">
           <h2>Журнал</h2>
+          <label class="field" for="journal-filter">
+            Источник записей
+            <select id="journal-filter" data-testid="journal-filter">
+              <option value="">Все источники</option>
+              <option value="0">Измерение</option>
+              <option value="1">Тревога</option>
+              <option value="2">Ошибка</option>
+              <option value="3">Вручную</option>
+            </select>
+          </label>
           <div class="actions">
             <button type="button" data-testid="journal-download">Скачать CSV</button>
             <span class="hint small" data-testid="journal-summary">0 / 100000</span>
@@ -325,6 +335,27 @@
               </tr>
             </tbody>
           </table>
+          <div class="actions journal-pager" role="group" aria-label="Страницы журнала">
+            <button
+              type="button"
+              data-testid="journal-prev"
+              aria-label="Предыдущая страница журнала"
+              disabled
+            >
+              Назад
+            </button>
+            <span class="journal-page" data-testid="journal-page" aria-live="polite"
+              >Стр. 1 из 1</span
+            >
+            <button
+              type="button"
+              data-testid="journal-next"
+              aria-label="Следующая страница журнала"
+              disabled
+            >
+              Вперёд
+            </button>
+          </div>
         </section>
 
         <section class="group">
