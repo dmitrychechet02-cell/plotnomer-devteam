@@ -179,22 +179,25 @@ jobs:
           # vercel.json должен лежать в корне деплоя — копируем web целиком.
           mkdir -p deploy
           cp -r web/. deploy/
-          URL=$(npx --yes vercel@latest deploy ./deploy --prod --yes \
+          RAW=$(npx --yes vercel@latest deploy ./deploy --prod --yes \
             --project plotnomer-menu-emu --create-if-missing \
-            --token "$VERCEL_TOKEN" | tail -n 1)
+            --token "$VERCEL_TOKEN" | tr -d '\r' | tail -n 1)
+          URL=$(printf '%s' "$RAW" | sed -E 's/\x1b\[[0-9;]*m//g')
           echo "url=$URL" >> "$GITHUB_OUTPUT"
           echo "Прод: $URL"
       - name: Проверить health check и заголовки на проде
         if: steps.vercel.outputs.ready == 'true'
         run: |
           URL="${{ steps.deploy.outputs.url }}"
+          echo "Проверяем: $URL"
           for i in $(seq 1 20); do
-            if curl -fsS "$URL/healthz.json" > prod-healthz.json; then break; fi
+            if curl -fsSL "$URL/healthz.json" -o prod-healthz.json; then break; fi
             sleep 3
           done
           cat prod-healthz.json
           grep -q '"status":"ok"' prod-healthz.json
-          curl -fsSI "$URL/" | tee prod-headers.txt
+          curl -fsSL -D prod-headers.txt -o /dev/null "$URL/"
+          cat prod-headers.txt
           grep -qi "content-security-policy" prod-headers.txt
           grep -qi "x-content-type-options: nosniff" prod-headers.txt
       - name: Итог деплоя

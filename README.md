@@ -38,6 +38,8 @@ security, Docker) → мердж только при зелёном пайпла
 
 ![AI-ревью PR](docs/screenshots/ai-review.png)
 
+![Прод на Vercel](docs/screenshots/prod.png)
+
 ## Что умеет
 
 - **Главный экран** — плотность в кг/м³ или г/см³, температура жидкости, дата/время, заряд
