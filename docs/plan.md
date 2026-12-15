@@ -46,3 +46,17 @@
 - [ ] Подключить `app_button()` к драйверу клавиатуры и `app_tick()` к таймеру 100 мс
 - [ ] Сборка прошивки STM32Cube HAL + FreeRTOS, задачи `sensor_task`, `ui_task`, `log_task`
 - [ ] Проверка на стенде: реальный датчик, линия 30 м, калибровка, журнал
+
+## Этап 4. Мульти-агентная DevOps-команда (ДЗ)
+
+- [x] Роли: оркестратор + backend + frontend + QA; правила и контекст в `team/roles/`
+- [x] Схема команды, лимиты, permissions и HITL — `team/team.json`, `docs/team.md`
+- [x] Изолированные worktrees и ветки на задачу — `scripts/team/worktree.mjs`
+- [x] Две задачи параллельно: HO-001 гистерезис тревоги, HO-002 журнал/CSV
+- [x] Handoff-артефакты: брифы, отчёты агентов, QA-отчёты; `check-handoff.mjs`
+- [ ] QA/review обеих задач по модулю 6 — вердикт `approve`
+- [ ] Интеграция в `feat/devteam` + полный `verify`
+- [ ] Фоновая петля `/goal` и cron `nightly.yml` — прогон и доказательства
+- [ ] Замер «один агент vs команда» — `docs/metrics/`
+- [ ] README: схема, handoff, замеры; новый GitHub-репозиторий
+

@@ -25,7 +25,44 @@ AI-ревью (Polza.ai / `openai/gpt-4o`) → обязательные пров
 security, Docker) → мердж только при зелёном пайплайне → деплой на Vercel с health check
 и внешним мониторингом.
 
+## AI DevOps-команда
+
+Проект ведёт мини dev-team: **оркестратор + backend + frontend + QA**. Каждый агент работает
+в своём git worktree, получает задачу handoff-файлом (а не пересказом в промпте) и не
+мерджится без независимого QA-вердикта. Схема, лимиты и permissions — [`docs/team.md`](docs/team.md).
+
+```mermaid
+flowchart LR
+  O[Оркестратор] -->|HO-001| B[Backend<br/>C-ядро]
+  O -->|HO-002| F[Frontend<br/>веб-эмулятор]
+  B --> Q[QA / Review<br/>модуль 6]
+  F --> Q
+  Q -->|approve| O
+  O -->|merge| M[(feat/devteam)]
+  M --> G[/goal петля + cron/]
+```
+
+| Роль        | Изоляция            | Задача                                            | Артефакты                        |
+| ----------- | ------------------- | ------------------------------------------------- | -------------------------------- |
+| Оркестратор | основной worktree   | декомпозиция, handoff, интеграция, замеры         | `docs/handoff/`, `docs/metrics/` |
+| Backend     | `.worktrees/backend` | гистерезис тревоги по плотности + unit-тесты      | `HO-001-backend*`                |
+| Frontend    | `.worktrees/frontend` | журнал: фильтр, пагинация, CSV, e2e              | `HO-002-frontend*`               |
+| QA          | `.worktrees/qa`     | независимое ревью: diff, тесты, границы, вердикт  | `docs/reviews/REV-*.md`          |
+
+- **Handoff-артефакты:** [брифы и отчёты](docs/handoff/), шаблон `team/handoff/TEMPLATE.md`,
+  схема `team/handoff/schema.json`; проверка — `node scripts/team/check-handoff.mjs`.
+- **QA-гейт:** вердикт `approve` в [docs/reviews/](docs/reviews/) + зелёный полный `verify`.
+- **Фоновая петля:** `node scripts/team/goal-loop.mjs --goal nightly` и cron
+  [`.github/workflows/nightly.yml`](.github/workflows/nightly.yml) (03:17 UTC + dispatch).
+- **Замер «один агент vs команда»:** [docs/metrics/README.md](docs/metrics/README.md).
+
+| Сценарий     | Wall, мин | Токены (in+out) | Unit / e2e | QA |
+| ------------ | --------- | --------------- | ---------- | -- |
+| Один агент   | TBD       | TBD             | TBD        | —  |
+| Команда (3)  | TBD       | TBD             | TBD        | TBD |
+
 ## Production Ready
+
 
 | Что                  | Доказательство                                                                                                                                           |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |

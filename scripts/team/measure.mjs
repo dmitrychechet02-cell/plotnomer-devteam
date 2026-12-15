@@ -44,8 +44,10 @@ for (const name of readdirSync(cacheDir).filter((file) => file.endsWith(".json")
     continue;
   }
   const cwd = record.rows?.workingDirectory?.val ?? record.identity?.cwd ?? "";
+  const cwdNormalized = cwd.replaceAll("\\", "/");
+  const filterNormalized = (cwdContains ?? "").replaceAll("\\", "/");
   const createdAt = record.identity?.createdAt ?? 0;
-  if (cwdContains && !cwd.includes(cwdContains)) continue;
+  if (filterNormalized && !cwdNormalized.includes(filterNormalized)) continue;
   if (createdAt < sinceMs || createdAt > untilMs) continue;
   const totals = totalsOf(record);
   if (!totals) continue;
