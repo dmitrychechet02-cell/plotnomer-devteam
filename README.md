@@ -180,7 +180,7 @@ npm start                # собрать web/build/emu.wasm и открыть h
 
 | Команда | Что делает |
 | --- | --- |
-| `npm test` | C unit-тесты (99), Windows — LLVM-MinGW + ASan/UBSan, Unix — Make |
+| `npm test` | C unit-тесты (100), Windows — LLVM-MinGW + ASan/UBSan, Unix — Make |
 | `npm run test:e2e` | e2e в Chromium (9 сценариев) |
 | `npm run test:coverage` | покрытие gcovr (Unix/CI) → `coverage-summary.txt`, `coverage.xml` |
 | `npm run healthz` | собрать `web/healthz.json` для статического деплоя |
@@ -239,7 +239,7 @@ freestanding, без libc и динамической памяти. Для пе�
 
 ## Качество и эксплуатация
 
-- **CI** на каждый PR и push в `main`: clang-format, ARM freestanding, wasm, 99 unit-тестов
+- **CI** на каждый PR и push в `main`: clang-format, ARM freestanding, wasm, 100 unit-тестов
   (ASan/UBSan), покрытие, ESLint/Prettier, 9 e2e в Chromium, `npm audit`, gitleaks, Semgrep
   OWASP, сборка и healthcheck Docker-образа. Мердж в `main` заблокирован до зелёного CI.
 - **AI-ревью**: на каждый PR DeepSeek читает diff и публикует ревью; при критичных находках
@@ -265,4 +265,5 @@ freestanding, без libc и динамической памяти. Для пе�
 - тайминги UART и скорость линии: скорость задаётся и отправляется датчику, но транспорт
   эмулятора отвечает мгновенно;
 - единицы °API и % масс. не добавлялись (кг/м³ и г/см³ поддержаны).
+
 

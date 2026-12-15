@@ -129,6 +129,37 @@ TT_TEST(protocol_info_and_diag_payloads)
     TT_ASSERT(!proto_get_diag(dbuf, 10u, &dout));
 }
 
+TT_TEST(protocol_arbitrary_input_is_bounded)
+{
+    /* Любые байты любой длины не должны выводить разбор за границы: ASan ловит OOB. */
+    uint8_t buf[256];
+    for (uint16_t len = 0; len < 256u; len++) {
+        uint32_t x = 0x9E3779B9u ^ (uint32_t)len;
+        for (uint16_t i = 0; i < len; i++) {
+            x = x * 1664525u + 1013904223u;
+            buf[i] = (uint8_t)(x >> 24);
+        }
+        proto_frame_t f;
+        (void)proto_decode(buf, (uint8_t)len, &f);
+        /* payload-функции должны переживать произвольный буфер без падения. */
+        proto_meas_t m;
+        (void)proto_get_meas(buf, (uint8_t)len, &m);
+    }
+
+    /* Без NUL в serial строка всё равно завершается. */
+    uint8_t info_buf[16];
+    for (uint8_t i = 0; i < 16u; i++) {
+        info_buf[i] = 'X';
+    }
+    proto_info_t info;
+    TT_ASSERT(proto_get_info(info_buf, 16u, &info));
+    TT_ASSERT_STR(info.serial, "XXXXXXXXXXXX");
+
+    /* payload больше максимума не кодируется. */
+    uint8_t frame[PROTO_MAX_FRAME];
+    TT_ASSERT_EQ(proto_encode(frame, 1u, 1u, 1u, NULL, 65u), 0u);
+}
+
 TT_TEST(protocol_error_payload)
 {
     const uint8_t payload[] = {0x01u, 0x06u, 0u, 0u};

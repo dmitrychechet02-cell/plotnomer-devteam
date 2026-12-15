@@ -4,7 +4,7 @@
 
 | Контур | Где | Сколько | Чем |
 | --- | --- | --- | --- |
-| Unit (C) | `tests/unit` | 99 | собственный раннер `tt.h`, LLVM-MinGW/gcc, ASan + UBSan, `-Werror` |
+| Unit (C) | `tests/unit` | 100 | собственный раннер `tt.h`, LLVM-MinGW/gcc, ASan + UBSan, `-Werror` |
 | E2E | `tests/e2e` | 9 | Playwright + Chromium, реальное wasm-ядро |
 | Статический анализ | CI | — | clang-format, `-Wall -Wextra -Werror -Wshadow -Wpedantic`, ESLint, Prettier, Semgrep |
 | Покрытие | CI | — | `make coverage` (gcovr), артефакт + summary |
@@ -12,7 +12,7 @@
 Запуск:
 
 ```bash
-npm test              # 99 unit
+npm test              # 100 unit
 npm run test:e2e      # 9 e2e
 npm run lint          # C + JS
 npm run test:coverage # Unix/CI: gcovr
@@ -71,3 +71,4 @@ npm run test:coverage # Unix/CI: gcovr
 - Coverage считается на Linux в CI; локально на Windows `make coverage` недоступен.
 - E2E требует запуска Chromium; в песочнице с запретом дочерних процессов прогон не стартует.
 - Фаззинг протокола не автоматизирован — кандидат на следующий этап.
+
