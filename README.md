@@ -26,13 +26,13 @@ security, Docker) → мердж только при зелёном пайпла
 
 ## Production Ready
 
-| Что                  | Доказательство                                                                                                                                         |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Фича «единицы г/см³» | PR [#7](https://github.com/dmitrychechet02-cell/plotnomer-menu-emu/pull/7), мердж `0a4f18b`                                                            |
-| Зелёный CI           | [run #16](https://github.com/dmitrychechet02-cell/plotnomer-menu-emu/actions/runs/49510329177) — линт, 100 unit, 9 e2e, security, Docker               |
-| Независимое AI-ревью | [review](https://github.com/dmitrychechet02-cell/plotnomer-menu-emu/pull/7#pullrequestreview-6348044651), вердикт «изменения можно принимать»          |
-| Security-аудит       | [docs/security-audit.md](docs/security-audit.md), `npm audit` — 0, Semgrep OWASP — 0                                                                   |
-| Прод и health        | **Прод:** [plotnomer-menu-emu.vercel.app](https://plotnomer-menu-emu.vercel.app) · [/healthz.json](https://plotnomer-menu-emu.vercel.app/healthz.json) |
+| Что                  | Доказательство                                                                                                                                           |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Фича «единицы г/см³» | PR [#7](https://github.com/dmitrychechet02-cell/plotnomer-menu-emu/pull/7), мердж `0a4f18b`                                                              |
+| Зелёный CI           | [run #23](https://github.com/dmitrychechet02-cell/plotnomer-menu-emu/actions/runs/49514564286) — линт, 100 unit, 9 e2e, security, Docker и деплой Vercel |
+| Независимое AI-ревью | [review](https://github.com/dmitrychechet02-cell/plotnomer-menu-emu/pull/7#pullrequestreview-6348044651), вердикт «изменения можно принимать»            |
+| Security-аудит       | [docs/security-audit.md](docs/security-audit.md), `npm audit` — 0, Semgrep OWASP — 0                                                                     |
+| Прод и health        | **Прод:** [plotnomer-menu-emu.vercel.app](https://plotnomer-menu-emu.vercel.app) · [/healthz.json](https://plotnomer-menu-emu.vercel.app/healthz.json)   |
 
 ![Зелёный пайплайн](docs/screenshots/ci-green.png)
 
