@@ -2,12 +2,12 @@
 
 ## Состав
 
-| Контур | Где | Сколько | Чем |
-| --- | --- | --- | --- |
-| Unit (C) | `tests/unit` | 100 | собственный раннер `tt.h`, LLVM-MinGW/gcc, ASan + UBSan, `-Werror` |
-| E2E | `tests/e2e` | 9 | Playwright + Chromium, реальное wasm-ядро |
-| Статический анализ | CI | — | clang-format, `-Wall -Wextra -Werror -Wshadow -Wpedantic`, ESLint, Prettier, Semgrep |
-| Покрытие | CI | — | `make coverage` (gcovr), артефакт + summary |
+| Контур             | Где          | Сколько | Чем                                                                                  |
+| ------------------ | ------------ | ------- | ------------------------------------------------------------------------------------ |
+| Unit (C)           | `tests/unit` | 100     | собственный раннер `tt.h`, LLVM-MinGW/gcc, ASan + UBSan, `-Werror`                   |
+| E2E                | `tests/e2e`  | 9       | Playwright + Chromium, реальное wasm-ядро                                            |
+| Статический анализ | CI           | —       | clang-format, `-Wall -Wextra -Werror -Wshadow -Wpedantic`, ESLint, Prettier, Semgrep |
+| Покрытие           | CI           | —       | `make coverage` (gcovr), артефакт + summary                                          |
 
 Запуск:
 
@@ -21,17 +21,17 @@ npm run test:coverage # Unix/CI: gcovr
 
 ## Error paths (не только happy path)
 
-| Область | Что сломано/проверено | Тест |
-| --- | --- | --- |
-| Протокол | короткий кадр, чужой SOF/VER, неверная длина, битая CRC, payload > MAX | `protocol_rejects_broken_frames`, `protocol_max_payload` |
-| Протокол | кадр ERROR с кодом и исходной командой | `protocol_error_payload` |
-| Датчик | таймаут, битая CRC, чужой адрес, чужой SEQ, ERROR-ответ, потеря связи | `sensor_link_faults`, `app_crc_failures_counted`, `app_poll_schedule_and_link_loss`, `app_sensor_error_reply_invalidates_data` |
-| Датчик | статусы: перегрев, переохлаждение, нет калибровки, вне диапазона, отказ, низкое питание | `sensor_fault_status_bits`, `app_sensor_status_warnings` |
-| Калибровка | отказ без связи, ошибки CAL_START/STOP, ZERO, сброс | `sensor_calibration_errors_and_zero`, `app_calibration_refuses_no_link` |
-| Журнал | переполнение кольца, CRC-порча записи, пустой журнал, очистка с подтверждением | `journal_ring_overwrites_oldest`, `journal_crc_detects_corruption`, `app_journal_clear_needs_confirm` |
-| Питание | предупреждение 2.2 В и отключение 2.0 В, пробуждение, таймаут экрана | `app_battery_warning_and_shutdown`, `app_screen_timeout_wakes_on_key` |
-| UI | правка значений с ограничением min/max, выбор и переключение, «назад» на корне | `menu_value_edit_clamps_to_range`, `menu_choice_cycles`, `app_ok_opens_menu_and_back_returns_home` |
-| Строки/шрифт | битый UTF-8, отсутствующий глиф, полный набор ASCII/кириллицы | `utf8_broken_sequence_gives_replacement`, `font_unknown_codepoint_falls_back` |
+| Область      | Что сломано/проверено                                                                   | Тест                                                                                                                           |
+| ------------ | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Протокол     | короткий кадр, чужой SOF/VER, неверная длина, битая CRC, payload > MAX                  | `protocol_rejects_broken_frames`, `protocol_max_payload`                                                                       |
+| Протокол     | кадр ERROR с кодом и исходной командой                                                  | `protocol_error_payload`                                                                                                       |
+| Датчик       | таймаут, битая CRC, чужой адрес, чужой SEQ, ERROR-ответ, потеря связи                   | `sensor_link_faults`, `app_crc_failures_counted`, `app_poll_schedule_and_link_loss`, `app_sensor_error_reply_invalidates_data` |
+| Датчик       | статусы: перегрев, переохлаждение, нет калибровки, вне диапазона, отказ, низкое питание | `sensor_fault_status_bits`, `app_sensor_status_warnings`                                                                       |
+| Калибровка   | отказ без связи, ошибки CAL_START/STOP, ZERO, сброс                                     | `sensor_calibration_errors_and_zero`, `app_calibration_refuses_no_link`                                                        |
+| Журнал       | переполнение кольца, CRC-порча записи, пустой журнал, очистка с подтверждением          | `journal_ring_overwrites_oldest`, `journal_crc_detects_corruption`, `app_journal_clear_needs_confirm`                          |
+| Питание      | предупреждение 2.2 В и отключение 2.0 В, пробуждение, таймаут экрана                    | `app_battery_warning_and_shutdown`, `app_screen_timeout_wakes_on_key`                                                          |
+| UI           | правка значений с ограничением min/max, выбор и переключение, «назад» на корне          | `menu_value_edit_clamps_to_range`, `menu_choice_cycles`, `app_ok_opens_menu_and_back_returns_home`                             |
+| Строки/шрифт | битый UTF-8, отсутствующий глиф, полный набор ASCII/кириллицы                           | `utf8_broken_sequence_gives_replacement`, `font_unknown_codepoint_falls_back`                                                  |
 
 ## Границы
 
@@ -72,4 +72,3 @@ npm run test:coverage # Unix/CI: gcovr
 - Coverage считается на Linux в CI; локально на Windows `make coverage` недоступен.
 - E2E требует запуска Chromium; в песочнице с запретом дочерних процессов прогон не стартует.
 - Фаззинг протокола не автоматизирован — кандидат на следующий этап.
-
