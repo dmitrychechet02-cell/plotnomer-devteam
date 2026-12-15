@@ -188,8 +188,10 @@ jobs:
       - name: Проверить health check и заголовки на проде
         if: steps.vercel.outputs.ready == 'true'
         run: |
-          URL="${{ steps.deploy.outputs.url }}"
+          # Алиас проекта фиксирован; CLI может печатать deployment-URL с защитой.
+          URL="https://plotnomer-menu-emu.vercel.app"
           echo "Проверяем: $URL"
+          sleep 5
           for i in $(seq 1 20); do
             if curl -fsSL "$URL/healthz.json" -o prod-healthz.json; then break; fi
             sleep 3
@@ -205,6 +207,6 @@ jobs:
         run: |
           {
             echo "### Прод задеплоен"
-            echo "- URL: ${{ steps.deploy.outputs.url }}"
-            echo "- Health: ${{ steps.deploy.outputs.url }}/healthz.json"
+            echo "- URL: https://plotnomer-menu-emu.vercel.app"
+            echo "- Health: https://plotnomer-menu-emu.vercel.app/healthz.json"
           } >> "$GITHUB_STEP_SUMMARY"
