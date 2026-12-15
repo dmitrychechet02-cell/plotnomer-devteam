@@ -54,7 +54,7 @@ function severityRu(sev) {
   );
 }
 
-function reviewBody(result) {
+function reviewBody(result, model) {
   const verdict =
     {
       approve: "изменения можно принимать",
@@ -93,7 +93,7 @@ function reviewBody(result) {
   lines.push(
     "",
     "---",
-    `Модель: \`${DEEPSEEK_MODEL}\`. Ревью сгенерировано автоматически по diff; ` +
+    `Модель: \`${model}\`. Ревью сгенерировано автоматически по diff; ` +
       "это не заменяет проверку человеком, но блокирует мердж при критичных находках.",
   );
   return lines.join("\n");
@@ -152,6 +152,19 @@ async function getDiff() {
   return { diff, skipped, total: files.length };
 }
 
+async function chatCompletion(url, headers, body) {
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "content-type": "application/json", ...headers },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    throw new Error(`${url} → ${res.status}: ${(await res.text()).slice(0, 600)}`);
+  }
+  const data = await res.json();
+  return data.choices?.[0]?.message?.content || "";
+}
+
 async function main() {
   if (!DEEPSEEK_API_KEY) {
     await createCheck(
@@ -196,40 +209,63 @@ async function main() {
   ].join("\n");
 
   let result;
-  try {
-    const res = await fetch("https://api.deepseek.com/chat/completions", {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        authorization: `Bearer ${DEEPSEEK_API_KEY}`,
-      },
-      body: JSON.stringify({
-        model: DEEPSEEK_MODEL,
-        temperature: 0.1,
-        max_tokens: 3000,
-        response_format: { type: "json_object" },
-        messages: [
-          { role: "system", content: system },
-          { role: "user", content: user },
-        ],
-      }),
-    });
-    if (!res.ok) {
-      throw new Error(`DeepSeek API ${res.status}: ${(await res.text()).slice(0, 500)}`);
+  let usedModel = DEEPSEEK_MODEL;
+  if (DEEPSEEK_API_KEY) {
+    try {
+      const content = await chatCompletion(
+        "https://api.deepseek.com/chat/completions",
+        { authorization: `Bearer ${DEEPSEEK_API_KEY}` },
+        {
+          model: DEEPSEEK_MODEL,
+          temperature: 0.1,
+          max_tokens: 3000,
+          response_format: { type: "json_object" },
+          messages: [
+            { role: "system", content: system },
+            { role: "user", content: user },
+          ],
+        },
+      );
+      result = parseResult(content);
+    } catch (err) {
+      console.log(`::warning title=DeepSeek::${String(err.message).slice(0, 700)}`);
     }
-    const data = await res.json();
-    result = parseResult(data.choices?.[0]?.message?.content || "");
-  } catch (err) {
-    console.error(err);
-    await createCheck("failure", "AI review не выполнено", `Ошибка ревьюера: ${err.message}`);
-    process.exit(1);
+  }
+
+  if (!result) {
+    // Резерв: GitHub Models доступен из Actions по GITHUB_TOKEN (permission models: read).
+    try {
+      usedModel = "openai/gpt-4o-mini (GitHub Models)";
+      const content = await chatCompletion(
+        "https://models.github.ai/inference/chat/completions",
+        {
+          authorization: `Bearer ${GITHUB_TOKEN}`,
+          "x-github-api-version": "2022-11-28",
+        },
+        {
+          model: "openai/gpt-4o-mini",
+          temperature: 0.1,
+          max_tokens: 3000,
+          messages: [
+            { role: "system", content: system },
+            { role: "user", content: user },
+          ],
+        },
+      );
+      result = parseResult(content);
+    } catch (err) {
+      console.error(err);
+      console.log(`::error title=ai-review::${String(err.message).slice(0, 900)}`);
+      await createCheck("failure", "AI review не выполнено", String(err.message));
+      process.exit(1);
+    }
   }
 
   const blocking =
     result.verdict === "request_changes" ||
     result.findings.some((f) => f.severity === "critical" || f.severity === "high");
 
-  const body = reviewBody(result);
+  const body = reviewBody(result, usedModel);
   await github(`/repos/${REPO}/pulls/${PR_NUMBER}/reviews`, {
     method: "POST",
     body: JSON.stringify({ body, event: "COMMENT" }),
