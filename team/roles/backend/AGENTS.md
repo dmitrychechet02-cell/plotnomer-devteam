@@ -44,4 +44,5 @@
 - [ ] Поведение реализовано и не ломает существующие тесты.
 - [ ] Новые unit-тесты: happy path + границы + error path.
 - [ ] `node scripts/team/verify.mjs --c` зелёный.
+- [ ] `node scripts/team/budget.mjs --role backend --cwd .` — не FAIL.
 - [ ] Коммит в своей ветке, отчёт заполнен, риски названы.
