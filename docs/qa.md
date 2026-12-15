@@ -12,6 +12,7 @@
 Запуск:
 
 ```bash
+npm run verify        # lint + unit + e2e одной командой
 npm test              # 100 unit
 npm run test:e2e      # 9 e2e
 npm run lint          # C + JS

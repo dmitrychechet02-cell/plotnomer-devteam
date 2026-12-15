@@ -14,6 +14,7 @@
     "test": "node scripts/test-unit.mjs",
     "test:e2e": "npm run build && playwright test",
     "lint": "npm run lint:c && npm run lint:js",
+    "verify": "npm run lint && npm test && npm run test:e2e",
     "lint:c": "node scripts/lint-c.mjs",
     "lint:js": "eslint . && prettier --check web tests/e2e scripts .github",
     "format": "make format && prettier --write web tests/e2e scripts .github",
