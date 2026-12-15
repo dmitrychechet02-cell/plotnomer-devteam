@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Плотномер «Прецизия» — эмулятор меню</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main class="layout">
+      <section class="device" aria-label="Прибор">
+        <section class="module" aria-label="Модуль дисплея 2.42 дюйма">
+          <div class="pins" aria-hidden="true">
+            <span>OLED</span><span>SPI</span><span>3.3 В</span>
+          </div>
+          <div class="bezel">
+            <canvas
+              id="screen"
+              data-testid="screen"
+              width="640"
+              height="320"
+              aria-label="Экран 128 на 64 пикселя"
+            ></canvas>
+          </div>
+          <div class="silk" aria-hidden="true">ПЛОТНОМЕР «ПРЕЦИЗИЯ» · 128×64 · RS-485</div>
+        </section>
+
+        <section class="controls" aria-label="Кнопки прибора">
+          <div class="aux">
+            <div class="key-wrap">
+              <button
+                type="button"
+                class="key key-power"
+                data-key="power"
+                data-testid="key-power"
+                title="Питание: коротко — погасить/разбудить экран, удержание 1.5 с — вкл/выкл (P)"
+                aria-label="Питание"
+              >
+                PWR
+              </button>
+              <span class="key-label">Питание</span>
+            </div>
+            <div class="key-wrap">
+              <button
+                type="button"
+                class="key"
+                data-key="charge"
+                data-testid="key-charge"
+                title="Заряд: экран батареи (C)"
+                aria-label="Заряд"
+              >
+                ⚡
+              </button>
+              <span class="key-label">Заряд</span>
+            </div>
+            <div class="key-wrap">
+              <button
+                type="button"
+                class="key"
+                data-key="back"
+                data-testid="key-back"
+                title="Назад / отмена (Esc)"
+                aria-label="Назад"
+              >
+                ↩
+              </button>
+              <span class="key-label">Назад</span>
+            </div>
+          </div>
+
+          <div class="dpad" aria-label="Крест навигации">
+            <div class="key-wrap up">
+              <button
+                type="button"
+                class="key"
+                data-key="up"
+                data-testid="key-up"
+                title="Вверх (↑)"
+                aria-label="Вверх"
+              >
+                ▲
+              </button>
+            </div>
+            <div class="key-wrap left">
+              <button
+                type="button"
+                class="key"
+                data-key="left"
+                data-testid="key-left"
+                title="Влево (←)"
+                aria-label="Влево"
+              >
+                ◄
+              </button>
+            </div>
+            <div class="key-wrap center">
+              <button
+                type="button"
+                class="key key-ok"
+                data-key="ok"
+                data-testid="key-ok"
+                title="ОК (Enter); удержание на главном экране — старт/стоп журнала"
+                aria-label="ОК"
+              >
+                OK
+              </button>
+            </div>
+            <div class="key-wrap right">
+              <button
+                type="button"
+                class="key"
+                data-key="right"
+                data-testid="key-right"
+                title="Вправо (→)"
+                aria-label="Вправо"
+              >
+                ►
+              </button>
+            </div>
+            <div class="key-wrap down">
+              <button
+                type="button"
+                class="key"
+                data-key="down"
+                data-testid="key-down"
+                title="Вниз (↓)"
+                aria-label="Вниз"
+              >
+                ▼
+              </button>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <aside class="panel">
+        <h1>Плотномер «Прецизия»</h1>
+        <p class="hint">
+          <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> — навигация, <kbd>Enter</kbd> — ОК,
+          <kbd>Esc</kbd> — назад, <kbd>P</kbd> — питание, <kbd>C</kbd> — заряд.
+        </p>
+
+        <dl class="state" data-testid="state">
+          <dt>Экран</dt>
+          <dd data-testid="state-title">—</dd>
+          <dt>Плотность</dt>
+          <dd data-testid="state-density">—</dd>
+          <dt>Температура</dt>
+          <dd data-testid="state-temp">—</dd>
+          <dt>Связь</dt>
+          <dd data-testid="state-link">—</dd>
+          <dt>Статус</dt>
+          <dd data-testid="state-status">—</dd>
+          <dt>Батарея</dt>
+          <dd data-testid="state-battery">—</dd>
+          <dt>Журнал</dt>
+          <dd data-testid="state-journal">—</dd>
+          <dt>Время</dt>
+          <dd data-testid="state-time">—</dd>
+          <dt>Датчик</dt>
+          <dd data-testid="state-sensor">—</dd>
+          <dt>Прибор</dt>
+          <dd data-testid="state-power">—</dd>
+        </dl>
+
+        <section class="group">
+          <h2>Имитация датчика</h2>
+          <label class="field" for="sim-density">
+            Плотность среды (истинная), кг/м³
+            <div class="row">
+              <input
+                id="sim-density"
+                data-testid="sim-density"
+                type="number"
+                min="0"
+                max="3000"
+                step="0.001"
+                value="1000.000"
+              />
+              <input
+                id="sim-density-range"
+                data-testid="sim-density-range"
+                type="range"
+                min="0"
+                max="3000"
+                step="0.1"
+                value="1000"
+                aria-label="Плотность среды"
+              />
+            </div>
+          </label>
+          <div class="presets" role="group" aria-label="Быстрый выбор плотности">
+            <button type="button" data-density="1.2" data-testid="sim-density-air">
+              Воздух 1.2
+            </button>
+            <button type="button" data-density="998.2" data-testid="sim-density-water">
+              Вода 998.2
+            </button>
+            <button type="button" data-density="850" data-testid="sim-density-oil">
+              Нефть 850
+            </button>
+            <button type="button" data-density="1200" data-testid="sim-density-brine">
+              Рассол 1200
+            </button>
+          </div>
+
+          <label class="field" for="sim-temp">
+            Температура жидкости, °C
+            <div class="row">
+              <input
+                id="sim-temp"
+                data-testid="sim-temp"
+                type="number"
+                min="-40"
+                max="150"
+                step="0.01"
+                value="25"
+              />
+              <input
+                id="sim-temp-range"
+                data-testid="sim-temp-range"
+                type="range"
+                min="-40"
+                max="150"
+                step="0.5"
+                value="25"
+                aria-label="Температура жидкости"
+              />
+            </div>
+          </label>
+          <div class="presets" role="group" aria-label="Быстрый выбор температуры">
+            <button type="button" data-temp="0" data-testid="sim-temp-0">0 °C</button>
+            <button type="button" data-temp="20" data-testid="sim-temp-20">20 °C</button>
+            <button type="button" data-temp="50" data-testid="sim-temp-50">50 °C</button>
+            <button type="button" data-temp="100" data-testid="sim-temp-100">100 °C</button>
+          </div>
+
+          <label class="field" for="sim-fault">
+            Состояние датчика
+            <select id="sim-fault" data-testid="sim-fault">
+              <option value="0">Исправен</option>
+              <option value="1">Перегрев</option>
+              <option value="2">Переохлаждение</option>
+              <option value="3">Нет калибровки</option>
+              <option value="4">Вне диапазона</option>
+              <option value="5">Отказ датчика</option>
+              <option value="6">Низкое питание датчика</option>
+              <option value="7">Идёт калибровка</option>
+            </select>
+          </label>
+
+          <label class="field" for="sim-link">
+            Канал RS-485
+            <select id="sim-link" data-testid="sim-link">
+              <option value="0">Норма</option>
+              <option value="1">Нет ответа (таймаут)</option>
+              <option value="2">Битая CRC</option>
+              <option value="3">Чужой адрес</option>
+              <option value="4">Чужой SEQ</option>
+              <option value="5">Кадр ERROR</option>
+            </select>
+          </label>
+
+          <label class="check">
+            <input id="sim-error" data-testid="sim-error" type="checkbox" checked />
+            Погрешность тракта (+0.5 %, +2 кг/м³)
+          </label>
+          <p class="hint small">
+            Датчик отдаёт: <span data-testid="sim-measured">—</span>. Связь теряется после 3
+            неудачных циклов опроса.
+          </p>
+        </section>
+
+        <section class="group">
+          <h2>Питание и время</h2>
+          <label class="field" for="sim-battery">
+            Напряжение 2×AA, В
+            <div class="row">
+              <input
+                id="sim-battery"
+                data-testid="sim-battery"
+                type="number"
+                min="1.5"
+                max="3.3"
+                step="0.01"
+                value="3.00"
+              />
+              <input
+                id="sim-battery-range"
+                data-testid="sim-battery-range"
+                type="range"
+                min="1.5"
+                max="3.3"
+                step="0.01"
+                value="3.00"
+                aria-label="Напряжение батареи"
+              />
+            </div>
+          </label>
+          <div class="actions">
+            <button type="button" data-testid="sim-poll">Опросить сейчас</button>
+            <button type="button" data-testid="time-sync">Время ПК</button>
+          </div>
+        </section>
+
+        <section class="group">
+          <h2>Журнал</h2>
+          <div class="actions">
+            <button type="button" data-testid="journal-download">Скачать CSV</button>
+            <span class="hint small" data-testid="journal-summary">0 / 100000</span>
+          </div>
+          <table class="journal-table">
+            <thead>
+              <tr>
+                <th>Время</th>
+                <th>Плотн.</th>
+                <th>Темп.</th>
+                <th>Источник</th>
+              </tr>
+            </thead>
+            <tbody data-testid="journal-preview">
+              <tr>
+                <td colspan="4">Журнал пуст</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="group">
+          <h2>Эмулятор</h2>
+          <label class="check">
+            <input id="audio-mute" data-testid="audio-mute" type="checkbox" />
+            Без звука
+          </label>
+          <label class="field" for="color">
+            Цвет пикселей
+            <select id="color" data-testid="color">
+              <option value="white">Белый</option>
+              <option value="blue">Синий</option>
+              <option value="yellow">Жёлтый</option>
+              <option value="green">Зелёный</option>
+            </select>
+          </label>
+          <p class="hint small">
+            Экран гаснет по таймауту «Настройки → Экран»; любая кнопка будит прибор. На главном
+            экране удержание ОК включает/выключает запись журнала.
+          </p>
+        </section>
+
+        <p class="error" id="error" role="alert" hidden></p>
+      </aside>
+    </main>
+    <script type="module" src="emulator.js"></script>
+  </body>
+</html>

@@ -1,0 +1,190 @@
+#include "i18n.h"
+
+static lang_t current = LANG_RU;
+
+/*
+ * Подписи пунктов меню — не длиннее 13 символов (иначе наедут на значение справа),
+ * строки на экранах — не длиннее 21 символа (128 px / 6 px).
+ */
+static const char *const table[STR_COUNT][LANG_COUNT] = {
+    [STR_MENU] = {"Меню", "Menu"},
+    [STR_JOURNAL] = {"Журнал", "Journal"},
+    [STR_SETTINGS] = {"Настройки", "Settings"},
+    [STR_CALIB] = {"Калибровка", "Calibration"},
+    [STR_DIAG] = {"Диагностика", "Diagnostics"},
+    [STR_ABOUT] = {"Об устройстве", "About"},
+    [STR_MEAS_SUBMENU] = {"Измерение", "Measurement"},
+    [STR_JOURNAL_SUBMENU] = {"Журнал", "Journal"},
+    [STR_SENSOR_SUBMENU] = {"Датчик", "Sensor"},
+    [STR_SCREEN_SUBMENU] = {"Экран", "Display"},
+
+    [STR_RECORDING] = {"Запись", "Record"},
+    [STR_JOURNAL_VIEW] = {"Просмотр", "View"},
+    [STR_JOURNAL_STATE] = {"Состояние", "Status"},
+    [STR_JOURNAL_CLEAR] = {"Очистить", "Clear"},
+    [STR_JOURNAL_STATUS_TITLE] = {"Состояние журнала", "Journal status"},
+    [STR_RECORDS] = {"Записей", "Records"},
+    [STR_CAPACITY] = {"Ёмкость", "Capacity"},
+    [STR_LAST_RECORD] = {"Последняя", "Last"},
+    [STR_LOGGING] = {"Запись", "Recording"},
+    [STR_INTERVAL] = {"Интервал", "Interval"},
+    [STR_SEC] = {"с", "s"},
+    [STR_EMPTY] = {"Журнал пуст", "Journal is empty"},
+    [STR_RECORD] = {"Запись", "Record"},
+    [STR_DENSITY] = {"Плотность", "Density"},
+    [STR_TEMP] = {"Температура", "Temperature"},
+    [STR_SRC_INTERVAL] = {"ИНТЕРВАЛ", "INTERVAL"},
+    [STR_SRC_ALARM] = {"АВАРИЯ", "ALARM"},
+    [STR_SRC_ERROR] = {"ОШИБКА", "ERROR"},
+    [STR_SRC_MANUAL] = {"ВРУЧНУЮ", "MANUAL"},
+
+    [STR_ALARM] = {"Сигнализация", "Alarm"},
+    [STR_ALARM_LOW] = {"Порог нижн.", "Low limit"},
+    [STR_ALARM_HIGH] = {"Порог верх.", "High limit"},
+    [STR_BUZZER] = {"Бузер", "Buzzer"},
+    [STR_POLL] = {"Опрос, с", "Poll, s"},
+    [STR_LOG_INTERVAL] = {"Интервал, с", "Log int., s"},
+    [STR_ADDRESS] = {"Адрес", "Address"},
+    [STR_BAUD] = {"Скорость", "Baud"},
+    [STR_APPLY] = {"Применить", "Apply"},
+    [STR_DATETIME] = {"Дата/время", "Date/time"},
+    [STR_BRIGHTNESS] = {"Яркость", "Brightness"},
+    [STR_SCREEN_TIMEOUT] = {"Таймаут экр.", "Screen off"},
+    [STR_LANGUAGE] = {"Язык", "Language"},
+    [STR_FACTORY] = {"Сброс настр.", "Reset"},
+    [STR_ON] = {"ВКЛ", "ON"},
+    [STR_OFF] = {"ВЫКЛ", "OFF"},
+    [STR_LANG_RU] = {"RU", "RU"},
+    [STR_LANG_EN] = {"EN", "EN"},
+    [STR_POLL_05] = {"0.5", "0.5"},
+    [STR_POLL_1] = {"1", "1"},
+    [STR_POLL_2] = {"2", "2"},
+    [STR_POLL_5] = {"5", "5"},
+    [STR_POLL_10] = {"10", "10"},
+    [STR_POLL_20] = {"20", "20"},
+    [STR_POLL_30] = {"30", "30"},
+    [STR_POLL_60] = {"60", "60"},
+    [STR_LOG_1] = {"1", "1"},
+    [STR_LOG_5] = {"5", "5"},
+    [STR_LOG_10] = {"10", "10"},
+    [STR_LOG_30] = {"30", "30"},
+    [STR_LOG_60] = {"60", "60"},
+    [STR_LOG_300] = {"300", "300"},
+    [STR_T10] = {"10 с", "10 s"},
+    [STR_T20] = {"20 с", "20 s"},
+    [STR_T30] = {"30 с", "30 s"},
+    [STR_T60] = {"60 с", "60 s"},
+    [STR_T120] = {"120 с", "120 s"},
+    [STR_B9600] = {"9600", "9600"},
+    [STR_B19200] = {"19200", "19200"},
+    [STR_B38400] = {"38400", "38400"},
+    [STR_B57600] = {"57600", "57600"},
+    [STR_B115200] = {"115200", "115200"},
+
+    [STR_CAL_MEDIUM] = {"Среда", "Medium"},
+    [STR_CAL_REF] = {"Эталон, кг/м³", "Ref., kg/m³"},
+    [STR_CAL_START] = {"Выполнить", "Start"},
+    [STR_CAL_DATA] = {"Данные", "Data"},
+    [STR_CAL_ZERO] = {"Обнулить", "Zero"},
+    [STR_CAL_CLEAR] = {"Сброс калибр.", "Reset cal."},
+    [STR_AIR] = {"Воздух", "Air"},
+    [STR_WATER] = {"Вода", "Water"},
+    [STR_MEASURED] = {"Измерено", "Measured"},
+    [STR_HINT_CAPTURE] = {"OK — калибровать", "OK — calibrate"},
+    [STR_HINT_CANCEL] = {"Назад — отмена", "Back — cancel"},
+    [STR_RESULT] = {"Результат", "Result"},
+    [STR_NEW_ZERO] = {"Ноль", "Zero"},
+    [STR_NEW_SPAN] = {"Наклон", "Span"},
+    [STR_HINT_DONE] = {"OK — готово", "OK — done"},
+    [STR_HINT_RETRY] = {"OK — повторить", "OK — retry"},
+    [STR_CAL_DATA_TITLE] = {"Данные калибровки", "Calibration data"},
+    [STR_ZERO] = {"Ноль", "Zero"},
+    [STR_SPAN] = {"Наклон", "Span"},
+    [STR_NO_CAL_DATA] = {"Нет данных калибровки", "No calibration data"},
+
+    [STR_YES] = {"Да", "Yes"},
+    [STR_NO] = {"Нет", "No"},
+    [STR_CONFIRM] = {"Подтверждение", "Confirm"},
+    [STR_DONE] = {"Готово!", "Done!"},
+    [STR_SAVED] = {"Сохранено", "Saved"},
+    [STR_CANCELLED] = {"Отменено", "Cancelled"},
+    [STR_APPLIED] = {"Применено", "Applied"},
+    [STR_NO_LINK] = {"Нет связи", "No link"},
+    [STR_NO_RESPONSE] = {"Датчик не отвечает", "Sensor not responding"},
+    [STR_CAL_OK] = {"Калибровка выполнена", "Calibration done"},
+    [STR_CAL_FAIL] = {"Ошибка калибровки", "Calibration failed"},
+    [STR_REC_ON] = {"Запись вкл.", "Recording on"},
+    [STR_REC_OFF] = {"Запись выкл.", "Recording off"},
+    [STR_NO_DATA] = {"Нет данных", "No data"},
+    [STR_Q_JOURNAL_CLEAR] = {"Очистить журнал?", "Clear journal?"},
+    [STR_Q_FACTORY] = {"Сбросить настройки?", "Reset settings?"},
+    [STR_Q_ZERO] = {"Обнулить показание?", "Zero the reading?"},
+    [STR_CAL_CLEAR_Q] = {"Сбросить калибровку?", "Reset calibration?"},
+
+    [STR_NO_LINK_FULL] = {"Нет связи с датчиком", "No sensor link"},
+    [STR_LOW_BATTERY] = {"Батарея разряжена", "Battery low"},
+    [STR_BATTERY] = {"Батарея", "Battery"},
+    [STR_KG_M3] = {"кг/м³", "kg/m³"},
+    [STR_DEG_C] = {"°C", "°C"},
+    [STR_VOLT_UNIT] = {"В", "V"},
+    [STR_REC_TAG] = {"ЗАП", "REC"},
+    [STR_ALARM_TAG] = {"АВАРИЯ", "ALARM"},
+    [STR_LINK_OK_SHORT] = {"RS OK", "RS OK"},
+    [STR_LINK_NO_SHORT] = {"RS НЕТ", "RS NO"},
+    [STR_OVERHEAT] = {"Перегрев", "Overheat"},
+    [STR_UNDERCOOL] = {"Переохлаждение", "Too cold"},
+    [STR_NO_CAL] = {"Нет калибровки", "Not calibrated"},
+    [STR_OUT_RANGE] = {"Вне диапазона", "Out of range"},
+    [STR_SENSOR_FAULT] = {"Ошибка датчика", "Sensor fault"},
+    [STR_LOW_SUPPLY] = {"Низкое пит. датчика", "Low sensor power"},
+    [STR_CALIBRATING] = {"Идёт калибровка", "Calibrating"},
+    [STR_ALARM_LOW_TEXT] = {"Авария: ниже нормы", "Alarm: low"},
+    [STR_ALARM_HIGH_TEXT] = {"Авария: выше нормы", "Alarm: high"},
+
+    [STR_LINK] = {"Связь", "Link"},
+    [STR_OK] = {"OK", "OK"},
+    [STR_EXCHANGES] = {"Обменов", "Exchanges"},
+    [STR_CRC_ERRORS] = {"CRC ошибок", "CRC errors"},
+    [STR_TIMEOUTS] = {"Таймаутов", "Timeouts"},
+    [STR_ERROR] = {"Ошибка", "Error"},
+    [STR_QUALITY] = {"Качество", "Quality"},
+    [STR_RAW] = {"Сырое", "Raw"},
+    [STR_MCU_TEMP] = {"Темп. МК", "MCU temp"},
+    [STR_VOLTAGE] = {"Напряж.", "Voltage"},
+    [STR_CHARGE] = {"Заряд", "Charge"},
+    [STR_STATUS] = {"Статус", "Status"},
+    [STR_SERIAL] = {"Датчик", "Sensor"},
+    [STR_FW] = {"ПО датчика", "Sensor FW"},
+    [STR_SPEED] = {"Скорость", "Speed"},
+
+    [STR_DEVICE] = {"Плотномер Прецизия", "Precizia density meter"},
+    [STR_VERSION] = {"Версия", "Version"},
+    [STR_MCU] = {"ГУ: STM32L433", "Head: STM32L433"},
+    [STR_DISPLAY] = {"OLED 128x64", "OLED 128x64"},
+    [STR_RANGE] = {"0...3000 кг/м³", "0...3000 kg/m³"},
+
+    [STR_DATETIME_TITLE] = {"Дата и время", "Date & time"},
+    [STR_HINT_FIELD] = {"Влево/вправо — поле", "Left/right — field"},
+    [STR_HINT_EDIT] = {"Вверх/вниз — изменить", "Up/down — change"},
+    [STR_HINT_SAVE] = {"OK — сохранить", "OK — save"},
+};
+
+void strings_set_lang(lang_t lang)
+{
+    if (lang < LANG_COUNT) {
+        current = lang;
+    }
+}
+
+lang_t strings_lang(void)
+{
+    return current;
+}
+
+const char *tr(uint16_t id)
+{
+    if (id >= STR_COUNT) {
+        return "?";
+    }
+    return table[id][current];
+}
