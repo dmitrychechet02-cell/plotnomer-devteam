@@ -1,0 +1,214 @@
+# Единый контур качества: линтеры, тесты, e2e, безопасность, Docker и деплой.
+# Ветка main защищена: мердж PR возможен только при зелёных обязательных проверках.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: "20"
+
+jobs:
+  c-quality:
+    name: "C: lint + unit + coverage"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - name: Установить C-тулчейн
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang lld clang-format gcc make gcovr
+      - run: npm ci
+      - name: Линтер C (ARM freestanding, wasm, clang-format)
+        run: npm run lint:c
+      - name: Unit-тесты (ASan + UBSan, -Werror)
+        run: npm test
+      - name: Покрытие unit-тестов
+        run: |
+          make coverage
+          {
+            echo "### Покрытие unit-тестов"
+            echo '```'
+            cat coverage-summary.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Артефакты покрытия
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: |
+            coverage.xml
+            coverage-summary.txt
+            build/coverage/html
+
+  js-quality:
+    name: "JS: lint"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run lint:js
+
+  e2e:
+    name: "E2E: Playwright"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - name: Установить C-тулчейн для wasm
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang lld make
+      - run: npm ci
+      - name: Установить Chromium
+        run: npx playwright install --with-deps chromium
+      - name: E2E (сборка wasm + Playwright)
+        run: npm run test:e2e
+      - name: Отчёт Playwright при падении
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report
+            test-results
+
+  security:
+    name: "Security: audit + secrets + OWASP"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Аудит прод-зависимостей (блокирующий)
+        run: npm audit --omit=dev --audit-level=low
+      - name: Полный отчёт npm audit
+        run: npm audit --json > audit-report.json || true
+      - name: Проверка секретов (gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: OWASP-правила (Semgrep)
+        run: |
+          python3 -m pip install --user semgrep
+          ~/.local/bin/semgrep scan --config p/owasp-top-ten --error \
+            --sarif --output semgrep.sarif web scripts tests/e2e
+      - name: Артефакты аудита
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-reports
+          path: |
+            audit-report.json
+            semgrep.sarif
+
+  docker:
+    name: "Docker: build + healthcheck"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Собрать образ
+        run: docker build -t plotnomer-menu-emu:ci .
+      - name: Запустить и проверить /healthz
+        run: |
+          docker run -d --name emu-ci -p 8080:8080 plotnomer-menu-emu:ci
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8080/healthz > healthz.json; then break; fi
+            sleep 2
+          done
+          cat healthz.json
+          grep -q '"status":"ok"' healthz.json
+          curl -fsS http://127.0.0.1:8080/healthz.json || true
+          curl -fsSI http://127.0.0.1:8080/ | grep -i "content-security-policy"
+          docker logs emu-ci
+          docker rm -f emu-ci
+      - name: Логи контейнера при падении
+        if: failure()
+        run: docker logs emu-ci || true
+
+  deploy:
+    name: "Deploy: Vercel"
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [c-quality, js-quality, e2e, security, docker]
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - name: Установить C-тулчейн для wasm
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang lld make
+      - run: npm ci
+      - name: Собрать wasm и healthz.json
+        run: |
+          npm run build
+          node scripts/build-healthz.mjs
+      - name: Проверить, что секреты Vercel заданы
+        id: vercel
+        run: |
+          if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Секреты VERCEL_TOKEN / VERCEL_ORG_ID / VERCEL_PROJECT_ID не заданы — деплой пропущен."
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Задеплоить статику на Vercel
+        id: deploy
+        if: steps.vercel.outputs.ready == 'true'
+        run: |
+          URL=$(npx --yes vercel@41 deploy ./web --prod --yes --token "$VERCEL_TOKEN" | tail -n 1)
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+          echo "Прод: $URL"
+      - name: Проверить health check и заголовки на проде
+        if: steps.vercel.outputs.ready == 'true'
+        run: |
+          URL="${{ steps.deploy.outputs.url }}"
+          for i in $(seq 1 20); do
+            if curl -fsS "$URL/healthz.json" > prod-healthz.json; then break; fi
+            sleep 3
+          done
+          cat prod-healthz.json
+          grep -q '"status":"ok"' prod-healthz.json
+          curl -fsSI "$URL/" | tee prod-headers.txt
+          grep -qi "content-security-policy" prod-headers.txt
+          grep -qi "x-content-type-options: nosniff" prod-headers.txt
+      - name: Итог деплоя
+        if: steps.vercel.outputs.ready == 'true'
+        run: |
+          {
+            echo "### Прод задеплоен"
+            echo "- URL: ${{ steps.deploy.outputs.url }}"
+            echo "- Health: ${{ steps.deploy.outputs.url }}/healthz.json"
+          } >> "$GITHUB_STEP_SUMMARY"

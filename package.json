@@ -15,8 +15,10 @@
     "test:e2e": "npm run build && playwright test",
     "lint": "npm run lint:c && npm run lint:js",
     "lint:c": "node scripts/lint-c.mjs",
-    "lint:js": "eslint . && prettier --check web tests/e2e scripts",
-    "format": "make format && prettier --write web tests/e2e scripts",
+    "lint:js": "eslint . && prettier --check web tests/e2e scripts .github",
+    "format": "make format && prettier --write web tests/e2e scripts .github",
+    "test:coverage": "make coverage",
+    "healthz": "node scripts/build-healthz.mjs",
     "screenshots": "node scripts/screenshots.mjs"
   },
   "devDependencies": {

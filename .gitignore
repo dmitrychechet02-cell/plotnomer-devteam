@@ -1,6 +1,16 @@
 # сборка
 build/
 web/build/
+web/healthz.json
+
+# отчёты качества и деплоя
+coverage.xml
+coverage-summary.txt
+audit-report.json
+semgrep.sarif
+prod-healthz.json
+prod-headers.txt
+.vercel/
 
 # node / playwright
 node_modules/

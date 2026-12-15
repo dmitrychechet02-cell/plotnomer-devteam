@@ -23,7 +23,11 @@ FW_SRC   := $(CORE_SRC) $(wildcard src/hal/ssd1309/*.c)
 
 C_FILES  := $(shell find src tests/unit -name '*.c' -o -name '*.h')
 
-.PHONY: all test wasm lint format fonts firmware-check clean
+# Покрытие: отдельные объектные файлы, чтобы gcov видел .gcno рядом с .o.
+COV_DIR  := $(BUILD)/coverage
+COV_OBJS := $(patsubst %.c,$(COV_DIR)/%.o,$(CORE_SRC) $(TEST_SRC))
+
+.PHONY: all test wasm lint format fonts firmware-check coverage clean
 
 all: test wasm
 
@@ -52,6 +56,18 @@ firmware-check:
 lint: firmware-check wasm
 	clang-format --dry-run --Werror $(C_FILES)
 	@echo "lint: ok"
+
+$(COV_DIR)/%.o: %.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CSTD) $(WARN) -Wno-missing-prototypes -g -O0 --coverage -c $< -o $@
+
+coverage: $(COV_OBJS)
+	@mkdir -p $(COV_DIR)
+	$(CC) --coverage -o $(COV_DIR)/unit_tests $(COV_OBJS)
+	./$(COV_DIR)/unit_tests
+	gcovr --root . --filter 'src/' --exclude 'src/fonts/.*_data\.c' \
+		--txt coverage-summary.txt --xml coverage.xml --html-details $(COV_DIR)/html
+	@cat coverage-summary.txt
 
 format:
 	clang-format -i $(C_FILES)

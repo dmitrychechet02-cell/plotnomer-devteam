@@ -1,0 +1,14 @@
+.git
+.github
+node_modules
+build
+web/build
+test-results
+playwright-report
+docs
+tools
+tests
+*.md
+!README.md
+.env
+.env.*

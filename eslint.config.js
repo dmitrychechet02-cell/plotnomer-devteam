@@ -20,7 +20,13 @@ export default [
     languageOptions: { globals: globals.browser },
   },
   {
-    files: ["scripts/**/*.mjs", "*.config.js", "tests/e2e/**/*.js", "tests/hooks/**/*.mjs"],
+    files: [
+      "scripts/**/*.mjs",
+      ".github/scripts/**/*.mjs",
+      "*.config.js",
+      "tests/e2e/**/*.js",
+      "tests/hooks/**/*.mjs",
+    ],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
   {
