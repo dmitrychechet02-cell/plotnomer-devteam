@@ -30,7 +30,7 @@ npm ls cross-spawn
 ## 2. Секреты
 
 - `.env`, `.env.*` в `.gitignore`, секретов в репозитории нет.
-- Ключи DeepSeek/Vercel живут только в GitHub Secrets, в код и логи не печатаются
+- Ключи Polza.ai / DeepSeek / Vercel живут только в GitHub Secrets, в код и логи не печатаются
   (`ai-review.mjs` использует `env`, не `echo`).
 - CI: `gitleaks-action` на каждый PR (full history, `fetch-depth: 0`).
 - Токены в командах деплоя передаются аргументом `--token "$VERCEL_TOKEN"`; GitHub маскирует

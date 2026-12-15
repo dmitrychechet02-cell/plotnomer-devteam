@@ -20,8 +20,23 @@
 **Мониторинг:** [docs/monitoring.md](docs/monitoring.md) · **QA:** [docs/qa.md](docs/qa.md)
 
 Проект проходит полный GSD-цикл: feature-ветка → unit/e2e в verify → PR с независимым
-AI-ревью (DeepSeek) → обязательные проверки CI (линт, тесты, e2e, security, Docker) →
-мердж только при зелёном пайплайне → деплой на Vercel с health check и внешним мониторингом.
+AI-ревью (Polza.ai / `openai/gpt-4o`) → обязательные проверки CI (линт, тесты, e2e,
+security, Docker) → мердж только при зелёном пайплайне → деплой на Vercel с health check
+и внешним мониторингом.
+
+## Production Ready
+
+| Что                  | Доказательство                                                                                                                                         |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Фича «единицы г/см³» | PR [#7](https://github.com/dmitrychechet02-cell/plotnomer-menu-emu/pull/7), мердж `0a4f18b`                                                            |
+| Зелёный CI           | [run #16](https://github.com/dmitrychechet02-cell/plotnomer-menu-emu/actions/runs/49510329177) — линт, 100 unit, 9 e2e, security, Docker               |
+| Независимое AI-ревью | [review](https://github.com/dmitrychechet02-cell/plotnomer-menu-emu/pull/7#pullrequestreview-6348044651), вердикт «изменения можно принимать»          |
+| Security-аудит       | [docs/security-audit.md](docs/security-audit.md), `npm audit` — 0, Semgrep OWASP — 0                                                                   |
+| Прод и health        | **Прод:** [plotnomer-menu-emu.vercel.app](https://plotnomer-menu-emu.vercel.app) · [/healthz.json](https://plotnomer-menu-emu.vercel.app/healthz.json) |
+
+![Зелёный пайплайн](docs/screenshots/ci-green.png)
+
+![AI-ревью PR](docs/screenshots/ai-review.png)
 
 ## Что умеет
 

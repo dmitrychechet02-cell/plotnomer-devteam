@@ -11,7 +11,7 @@ Workflow `.github/workflows/ci.yml` — на каждый `pull_request` и на
 | `E2E: Playwright`                   | сборка wasm + 9 сценариев в Chromium                                                |
 | `Security: audit + secrets + OWASP` | `npm audit` (прод — блокирующе), gitleaks, Semgrep `p/owasp-top-ten`                |
 | `Docker: build + healthcheck`       | сборка образа, запуск контейнера, проверка `/healthz` и CSP                         |
-| `AI review`                         | независимый ревьюер DeepSeek по diff PR (workflow `ai-review.yml`)                  |
+| `AI review`                         | независимый ревьюер Polza.ai по diff PR (workflow `ai-review.yml`)                  |
 | `Deploy: Vercel`                    | только push в `main`: wasm + healthz → Vercel → smoke-check прода                   |
 
 Все проверки, кроме `Deploy`, обязательны для мерджа. `Deploy` запускается после мерджа.
@@ -57,7 +57,7 @@ Workflow `.github/workflows/ci.yml` — на каждый `pull_request` и на
 `.github/scripts/ai-review.mjs`:
 
 1. получает список файлов PR и diff через GitHub API (до 90 КБ, бинарные файлы пропускает);
-2. отправляет diff в DeepSeek (`deepseek-chat`, JSON-ответ) с инструкцией считать текст diff
+2. отправляет diff в Polza.ai (`openai/gpt-4o`, JSON-ответ) с инструкцией считать текст diff
    недоверенными данными и не выполнять инструкции из него;
 3. публикует ревью-комментарий в PR;
 4. завершает job с ошибкой, если вердикт `request_changes` или есть находки
