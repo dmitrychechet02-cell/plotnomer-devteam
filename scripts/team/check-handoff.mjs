@@ -30,7 +30,7 @@ for (const task of team.tasks) {
   const review = read(task.review);
   let verdict = null;
   if (review) {
-    const match = review.match(/Вердикт\*\*:\s*([a-z_]+)/i);
+    const match = review.match(/Вердикт\*\*:\s*\**\s*([a-z_]+)/i);
     verdict = match ? match[1].toLowerCase() : null;
     if (verdict !== "approve") problems.push(`${task.review}: вердикт «${verdict ?? "не найден"}»`);
   }
@@ -50,7 +50,9 @@ for (const task of team.tasks) {
 
 const handoffDir = join(root, team.handoff.dir);
 if (existsSync(handoffDir)) {
-  for (const name of readdirSync(handoffDir).filter((file) => /^HO-\d+.*\.md$/.test(file))) {
+  for (const name of readdirSync(handoffDir).filter(
+    (file) => /^HO-\d+.*\.md$/.test(file) && !/-result\.md$/.test(file),
+  )) {
     const text = readFileSync(join(handoffDir, name), "utf8");
     if (!text.startsWith("# Handoff:")) problems.push(`${name}: нет заголовка «# Handoff:»`);
   }
