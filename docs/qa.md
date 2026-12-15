@@ -7,7 +7,7 @@
 | Unit (C)           | `tests/unit` | 100     | собственный раннер `tt.h`, LLVM-MinGW/gcc, ASan + UBSan, `-Werror`                   |
 | E2E                | `tests/e2e`  | 9       | Playwright + Chromium, реальное wasm-ядро                                            |
 | Статический анализ | CI           | —       | clang-format, `-Wall -Wextra -Werror -Wshadow -Wpedantic`, ESLint, Prettier, Semgrep |
-| Покрытие           | CI           | —       | `make coverage` (lcov/genhtml), артефакт + summary                                   |
+| Покрытие           | локально     | —       | `make coverage` (lcov/genhtml), в CI не гоняется                                     |
 
 Запуск:
 
@@ -16,7 +16,7 @@ npm run verify        # lint + unit + e2e одной командой
 npm test              # 100 unit
 npm run test:e2e      # 9 e2e
 npm run lint          # C + JS
-npm run test:coverage # Unix/CI: lcov + genhtml
+npm run test:coverage # Unix: lcov + genhtml (локально)
 ```
 
 ## Error paths (не только happy path)
@@ -69,6 +69,6 @@ npm run test:coverage # Unix/CI: lcov + genhtml
 
 ## Ограничения
 
-- Coverage считается на Linux в CI; локально на Windows `make coverage` недоступен.
+- Покрытие считается локально на Unix (`make coverage`); в CI шаг не гоняется, чтобы не блокировать мердж инструментом.
 - E2E требует запуска Chromium; в песочнице с запретом дочерних процессов прогон не стартует.
 - Фаззинг протокола не автоматизирован — кандидат на следующий этап.

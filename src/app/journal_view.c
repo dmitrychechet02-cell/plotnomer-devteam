@@ -145,7 +145,7 @@ static void draw_list(gfx_t *g)
         gfx_text(g, 8, y, dt, 1u, GFX_ON);
         const char *val;
         if ((e->status & PROTO_ST_VALID) != 0u) {
-            val = fmt_fixed(e->density_mkg_m3, 3u, 1u, num);
+            val = fmt_density(e->density_mkg_m3, app_cfg.density_unit, 1u, num);
         } else {
             val = "---";
         }
@@ -169,7 +169,7 @@ static void draw_detail(gfx_t *g)
     fmt_datetime(buf, t.year, t.month, t.day, t.hour, t.minute, t.second, true);
     gfx_text(g, 2, 14, buf, 1u, GFX_ON);
 
-    app_row(g, 24, tr(STR_DENSITY), fmt_fixed(e->density_mkg_m3, 3u, 2u, num));
+    app_row(g, 24, tr(STR_DENSITY), fmt_density(e->density_mkg_m3, app_cfg.density_unit, 2u, num));
     char *p = fmt_append(buf, fmt_fixed(e->temp_c100, 2u, 2u, num));
     p = fmt_append(p, " ");
     fmt_append(p, tr(STR_DEG_C));

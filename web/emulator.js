@@ -175,6 +175,9 @@ function state() {
     lang: wasm.emu_lang() === 0 ? "ru" : "en",
     densityMkg: wasm.emu_density_mkg_m3(),
     density: wasm.emu_density_mkg_m3() / 1000,
+    densityText: readCString(wasm.emu_density_text()),
+    densityUnit: wasm.emu_density_unit(),
+    densityUnitText: readCString(wasm.emu_density_unit_text()),
     tempC100: wasm.emu_temp_c100(),
     temp: wasm.emu_temp_c100() / 100,
     statusBits: u32(wasm.emu_status()),
@@ -297,7 +300,7 @@ function updateJournalPreview(s) {
     const tr = document.createElement("tr");
     const cells = [
       formatShort(e.timestamp),
-      e.status & 1 ? fmt(e.densityMkg / 1000, 2) : "—",
+      e.status & 1 ? readCString(wasm.emu_format_density(e.densityMkg, 2)) : "—",
       fmt(e.tempC100 / 100, 1),
       SOURCE_PREVIEW[e.src] ?? "—",
     ];
@@ -329,7 +332,7 @@ function draw() {
   }
 
   out.title.textContent = screenName(s);
-  out.density.textContent = s.measValid ? `${fmt(s.density, 2)} кг/м³` : "—";
+  out.density.textContent = s.measValid ? `${s.densityText} ${s.densityUnitText}` : "—";
   out.temp.textContent = s.measValid ? `${fmt(s.temp, 2)} °C` : "—";
   const linkParts = [s.linkOk ? "OK" : "нет связи"];
   if (s.failCycles > 0) linkParts.push(`сбоев ${s.failCycles}/3`);

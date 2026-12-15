@@ -277,6 +277,57 @@ test("питание: предупреждение при 2.1 В и отключ
   expect(problems).toEqual([]);
 });
 
+test("единицы г/см³: главный экран, журнал и CSV", async ({ page }) => {
+  const problems = await openEmulator(page);
+  await page.getByTestId("sim-error").uncheck(); // убираем имитацию погрешности тракта
+
+  let s = await state(page);
+  expect(s.densityUnitText).toBe("кг/м³");
+  expect(s.densityText).toBe("1000.00");
+  await expect(page.getByTestId("state-density")).toHaveText("1000.00 кг/м³");
+
+  // Меню → Настройки → Измерение → Единицы: кг/м³ → г/см³.
+  await page.getByTestId("key-ok").click();
+  await page.getByTestId("key-down").click();
+  await page.getByTestId("key-ok").click();
+  await page.getByTestId("key-ok").click(); // Измерение
+  for (let i = 0; i < 5; i++) await page.getByTestId("key-down").click();
+  await page.getByTestId("key-ok").click();
+
+  s = await state(page);
+  expect(s.densityUnit).toBe(1);
+  expect(s.densityUnitText).toBe("г/см³");
+  expect(s.densityText).toBe("1.000");
+
+  await page.getByTestId("key-back").click(); // Настройки
+  await page.getByTestId("key-back").click(); // Меню
+  await page.getByTestId("key-back").click(); // Главный экран
+  await expect(title(page)).toHaveText("Главный экран");
+  await expect(page.getByTestId("state-density")).toHaveText("1.000 г/см³");
+
+  // Запись журнала показывает плотность в тех же единицах.
+  await emu(page, "hold", "ok", 1000);
+  await emu(page, "tick", 10000);
+  s = await state(page);
+  expect(s.recording).toBe(true);
+  await page.getByTestId("key-left").click();
+  await expect(page.getByTestId("journal-preview").locator("tr")).toHaveCount(1);
+  await expect(
+    page.getByTestId("journal-preview").locator("tr").first().locator("td").nth(1),
+  ).toHaveText("1.000");
+
+  // CSV — данные журнала в кг/м³, формат не зависит от настроек отображения.
+  const csv = await emu(page, "csv");
+  expect(csv).toContain("density_kg_m3");
+  expect(csv.split("\n")[1]).toContain("1000.000");
+
+  await page.getByTestId("key-back").click();
+  await page.getByTestId("key-back").click();
+  await expect(title(page)).toHaveText("Главный экран");
+
+  expect(problems).toEqual([]);
+});
+
 test("таймаут экрана и настройка даты/времени", async ({ page }) => {
   const problems = await openEmulator(page);
 

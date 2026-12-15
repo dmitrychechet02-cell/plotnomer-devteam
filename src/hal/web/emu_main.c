@@ -4,6 +4,7 @@
  */
 #include "../../app/app.h"
 #include "../../app/app_priv.h"
+#include "../../app/fmt.h"
 #include "../../app/i18n.h"
 #include "../../measure/sensor_sim.h"
 #include "battery_web.h"
@@ -129,6 +130,29 @@ EMU_EXPORT(emu_lang) uint32_t emu_lang(void)
 EMU_EXPORT(emu_density_mkg_m3) int32_t emu_density_mkg_m3(void)
 {
     return app_meas()->density_mkg_m3;
+}
+
+EMU_EXPORT(emu_density_text) const char *emu_density_text(void)
+{
+    static char buf[FMT_BUF_SIZE];
+    return fmt_density(app_meas()->density_mkg_m3, app_settings()->density_unit, 2u, buf);
+}
+
+EMU_EXPORT(emu_density_unit) uint32_t emu_density_unit(void)
+{
+    return app_settings()->density_unit;
+}
+
+EMU_EXPORT(emu_density_unit_text) const char *emu_density_unit_text(void)
+{
+    return tr(app_settings()->density_unit == FMT_DENSITY_G_CM3 ? STR_G_CM3 : STR_KG_M3);
+}
+
+EMU_EXPORT(emu_format_density) const char *emu_format_density(int32_t mkg_m3, uint32_t frac_kg)
+{
+    static char buf[FMT_BUF_SIZE];
+    uint8_t frac = frac_kg > 3u ? 3u : (uint8_t)frac_kg;
+    return fmt_density(mkg_m3, app_settings()->density_unit, frac, buf);
 }
 
 EMU_EXPORT(emu_temp_c100) int32_t emu_temp_c100(void)

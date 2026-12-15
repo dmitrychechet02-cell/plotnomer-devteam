@@ -2,6 +2,7 @@
 
 #include "../../src/app/app.h"
 #include "../../src/app/app_priv.h"
+#include "../../src/app/fmt.h"
 #include "../../src/app/i18n.h"
 #include "../../src/hal/buzzer.h"
 #include "../../src/measure/sensor_sim.h"
@@ -478,6 +479,68 @@ TT_TEST(app_datetime_edit_saves_clock)
     click(BTN_OK);    /* сохранить */
     TT_ASSERT_EQ(app_clock_epoch(), rtc_to_epoch(&want));
     TT_ASSERT_EQ(app_screen_id(), APP_SCREEN_MENU);
+}
+
+TT_TEST(app_units_switch_home_thresholds_and_back)
+{
+    char saved[1024];
+    char buf[FMT_BUF_SIZE];
+    start();
+    sensor_sim_set_data_error(false);
+    app_poll_now();
+    app_render();
+    memcpy(saved, app_gfx()->fb, sizeof(saved));
+
+    open_settings();
+    click(BTN_OK); /* Измерение */
+    const menu_t *m = menu_current(app_nav());
+    TT_ASSERT(m != NULL);
+    TT_ASSERT_EQ(m->items[m->count - 1u].label, STR_UNITS);
+    for (uint8_t i = 0; i + 1u < m->count; i++) {
+        click(BTN_DOWN);
+    }
+    click(BTN_OK); /* кг/м³ → г/см³ */
+    TT_ASSERT_EQ(app_settings()->density_unit, FMT_DENSITY_G_CM3);
+    TT_ASSERT_STR(m->items[1].format(buf, 900), "0.900");
+    TT_ASSERT_STR(m->items[2].format(buf, 1100), "1.100");
+
+    click(BTN_BACK); /* Настройки */
+    click(BTN_BACK); /* Меню */
+    click(BTN_BACK); /* Главный экран */
+    TT_ASSERT_EQ(app_screen_id(), APP_SCREEN_HOME);
+    TT_ASSERT(memcmp(saved, app_gfx()->fb, sizeof(saved)) != 0);
+
+    open_settings();
+    click(BTN_OK); /* Измерение */
+    for (uint8_t i = 0; i + 1u < m->count; i++) {
+        click(BTN_DOWN);
+    }
+    click(BTN_OK); /* обратно кг/м³ */
+    TT_ASSERT_EQ(app_settings()->density_unit, FMT_DENSITY_KG_M3);
+    TT_ASSERT_STR(m->items[1].format(buf, 900), "900.00");
+}
+
+TT_TEST(app_factory_reset_resets_density_units)
+{
+    start();
+    open_settings();
+    click(BTN_OK); /* Измерение */
+    const menu_t *m = menu_current(app_nav());
+    for (uint8_t i = 0; i + 1u < m->count; i++) {
+        click(BTN_DOWN);
+    }
+    click(BTN_OK); /* г/см³ */
+    TT_ASSERT_EQ(app_settings()->density_unit, FMT_DENSITY_G_CM3);
+
+    click(BTN_BACK); /* Настройки */
+    for (uint8_t i = 0; i < 5u; i++) {
+        click(BTN_DOWN); /* Сброс настр. */
+    }
+    click(BTN_OK);
+    TT_ASSERT_EQ(app_screen_id(), APP_SCREEN_CONFIRM);
+    click(BTN_DOWN); /* «Да» */
+    click(BTN_OK);
+    TT_ASSERT_EQ(app_settings()->density_unit, FMT_DENSITY_KG_M3);
 }
 
 TT_TEST(app_factory_reset_keeps_journal)

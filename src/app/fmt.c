@@ -2,6 +2,18 @@
 
 #include "../gfx/gfx.h"
 
+char *fmt_density(int32_t mkg_m3, uint8_t unit, uint8_t frac_kg, char *buf)
+{
+    if (unit == FMT_DENSITY_G_CM3) {
+        int64_t v = mkg_m3;
+        int64_t mag = v < 0 ? -v : v;
+        mag = (mag + 500) / 1000; /* 1 кг/м³ = 0.001 г/см³, округление от нуля */
+        int32_t g_x1000 = (int32_t)(v < 0 ? -mag : mag);
+        return fmt_fixed(g_x1000, 3u, 3u, buf);
+    }
+    return fmt_fixed(mkg_m3, 3u, frac_kg, buf);
+}
+
 char *fmt_append(char *dst, const char *src)
 {
     while (*src != '\0') {

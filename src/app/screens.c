@@ -130,8 +130,8 @@ void app_draw_home(gfx_t *g)
     gfx_hline(g, 0, 10, GFX_WIDTH, GFX_ON);
 
     if (app_meas_valid()) {
-        const char *density = fmt_fixed(app_m.density_mkg_m3, 3u, 2u, num);
-        const char *unit = tr(STR_KG_M3);
+        const char *density = fmt_density(app_m.density_mkg_m3, app_cfg.density_unit, 2u, num);
+        const char *unit = tr(app_cfg.density_unit == FMT_DENSITY_G_CM3 ? STR_G_CM3 : STR_KG_M3);
         int16_t vw = gfx_text_width(density, 2u);
         int16_t uw = gfx_text_width(unit, 1u);
         int16_t x = (int16_t)((GFX_WIDTH - (vw + 3 + uw)) / 2);

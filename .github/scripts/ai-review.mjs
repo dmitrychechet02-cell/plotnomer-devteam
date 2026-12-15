@@ -1,12 +1,14 @@
-// Независимый AI-ревьюер PR. Читает diff через GitHub API, просит DeepSeek
-// дать структурированное ревью, публикует комментарий и падает (exit 1), если
-// вердикт request_changes или есть находки critical/high — job «AI review»
-// становится красным и блокирует мердж. Секреты: GITHUB_TOKEN (автоматический),
-// DEEPSEEK_API_KEY (Settings → Secrets). Скрипт не исполняет код из PR и не
-// доверяет тексту diff как инструкциям.
+// Независимый AI-ревьюер PR. Читает diff через GitHub API, просит Polza.ai
+// (OpenAI-совместимый агрегатор) дать структурированное ревью, публикует
+// комментарий и падает (exit 1), если вердикт request_changes или есть находки
+// critical/high. Секреты: GITHUB_TOKEN (автоматический), POLZA_API_KEY.
+// DeepSeek — резервный провайдер (DEEPSEEK_API_KEY). Скрипт не исполняет код из
+// PR и не доверяет тексту diff как инструкциям.
 
 const API = "https://api.github.com";
 const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
+const POLZA_API_KEY = process.env.POLZA_API_KEY;
+const POLZA_MODEL = process.env.POLZA_MODEL || "openai/gpt-4o";
 const DEEPSEEK_API_KEY = process.env.DEEPSEEK_API_KEY;
 const DEEPSEEK_MODEL = process.env.DEEPSEEK_MODEL || "deepseek-chat";
 const REPO = process.env.REPO;
@@ -54,7 +56,7 @@ function severityRu(sev) {
   );
 }
 
-function reviewBody(result) {
+function reviewBody(result, model) {
   const verdict =
     {
       approve: "изменения можно принимать",
@@ -93,7 +95,7 @@ function reviewBody(result) {
   lines.push(
     "",
     "---",
-    `Модель: \`${DEEPSEEK_MODEL}\`. Ревью сгенерировано автоматически по diff; ` +
+    `Модель: \`${model}\`. Ревью сгенерировано автоматически по diff; ` +
       "это не заменяет проверку человеком, но блокирует мердж при критичных находках.",
   );
   return lines.join("\n");
@@ -152,6 +154,19 @@ async function getDiff() {
   return { diff, skipped, total: files.length };
 }
 
+async function chatCompletion(url, headers, body) {
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "content-type": "application/json", ...headers },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    throw new Error(`${url} → ${res.status}: ${(await res.text()).slice(0, 600)}`);
+  }
+  const data = await res.json();
+  return data.choices?.[0]?.message?.content || "";
+}
+
 async function main() {
   if (!DEEPSEEK_API_KEY) {
     await createCheck(
@@ -196,32 +211,64 @@ async function main() {
   ].join("\n");
 
   let result;
-  try {
-    const res = await fetch("https://api.deepseek.com/chat/completions", {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        authorization: `Bearer ${DEEPSEEK_API_KEY}`,
-      },
-      body: JSON.stringify({
-        model: DEEPSEEK_MODEL,
-        temperature: 0.1,
-        max_tokens: 3000,
-        response_format: { type: "json_object" },
-        messages: [
-          { role: "system", content: system },
-          { role: "user", content: user },
-        ],
-      }),
-    });
-    if (!res.ok) {
-      throw new Error(`DeepSeek API ${res.status}: ${(await res.text()).slice(0, 500)}`);
+  let usedModel = POLZA_MODEL;
+  if (POLZA_API_KEY) {
+    try {
+      const content = await chatCompletion(
+        "https://polza.ai/api/v1/chat/completions",
+        { authorization: `Bearer ${POLZA_API_KEY}` },
+        {
+          model: POLZA_MODEL,
+          temperature: 0.1,
+          max_tokens: 3000,
+          messages: [
+            { role: "system", content: system },
+            { role: "user", content: user },
+          ],
+        },
+      );
+      result = parseResult(content);
+    } catch (err) {
+      console.log(`::warning title=Polza.ai::${String(err.message).slice(0, 700)}`);
     }
-    const data = await res.json();
-    result = parseResult(data.choices?.[0]?.message?.content || "");
-  } catch (err) {
-    console.error(err);
-    await createCheck("failure", "AI review не выполнено", `Ошибка ревьюера: ${err.message}`);
+  }
+
+  if (!result && DEEPSEEK_API_KEY) {
+    usedModel = DEEPSEEK_MODEL;
+    try {
+      const content = await chatCompletion(
+        "https://api.deepseek.com/chat/completions",
+        { authorization: `Bearer ${DEEPSEEK_API_KEY}` },
+        {
+          model: DEEPSEEK_MODEL,
+          temperature: 0.1,
+          max_tokens: 3000,
+          response_format: { type: "json_object" },
+          messages: [
+            { role: "system", content: system },
+            { role: "user", content: user },
+          ],
+        },
+      );
+      result = parseResult(content);
+    } catch (err) {
+      console.log(`::warning title=DeepSeek::${String(err.message).slice(0, 700)}`);
+    }
+  }
+
+  if (!result) {
+    if (!POLZA_API_KEY && !DEEPSEEK_API_KEY) {
+      await createCheck(
+        "success",
+        "AI review пропущено",
+        "Не задан POLZA_API_KEY (или DEEPSEEK_API_KEY).",
+      );
+      console.log("Нет ключа AI-провайдера — ревью пропущено.");
+      return;
+    }
+    console.error("Ни один AI-провайдер не вернул корректный JSON.");
+    await createCheck("failure", "AI review не выполнено", "Проверьте POLZA_API_KEY и модель.");
+    console.log("::error title=ai-review::ни один AI-провайдер не вернул корректный ответ");
     process.exit(1);
   }
 
@@ -229,7 +276,7 @@ async function main() {
     result.verdict === "request_changes" ||
     result.findings.some((f) => f.severity === "critical" || f.severity === "high");
 
-  const body = reviewBody(result);
+  const body = reviewBody(result, usedModel);
   await github(`/repos/${REPO}/pulls/${PR_NUMBER}/reviews`, {
     method: "POST",
     body: JSON.stringify({ body, event: "COMMENT" }),

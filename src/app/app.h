@@ -22,6 +22,7 @@
 typedef struct {
     int16_t brightness;     /* 1..10 */
     uint8_t lang;           /* lang_t */
+    uint8_t density_unit;   /* FMT_DENSITY_*: кг/м³ или г/см³ */
     uint8_t screen_timeout; /* индекс APP_SCREEN_TIMEOUT_COUNT */
     uint8_t poll;           /* индекс APP_POLL_COUNT */
     uint8_t log_interval;   /* индекс APP_LOG_COUNT */
