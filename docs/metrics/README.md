@@ -42,7 +42,7 @@
 | Backend  | 4,0        | 97 117  | 3 592 832  | 61   | 120 000 | 80,9% — WARN                           |
 | Frontend | 7,3        | 201 174 | 6 663 680  | 85   | 120 000 | 167,6% — FAIL (e2e-блокер)             |
 | QA       | 6,9        | 215 930 | 5 880 576  | 67   | 90 000  | 239,9% — FAIL                          |
-| **Итого**| **14,7**   | **514 221** | **16 137 088** | **213** | — | 2× approve, PF-01/02/03 |
+| **Итого**   | **14,7**   | **514 221** | **16 137 088** | **213** | — | 2× approve, PF-01/02/03 |
 
 Solo: 237 693 токена, 71 шаг, 6,4 мин, 118,8% от бюджета 200 000 (FAIL), self-review,
 13 e2e.
@@ -90,3 +90,4 @@ node scripts/team/measure.mjs --cwd-contains .worktrees/qa --since 2026-12-15T10
 node scripts/team/measure.mjs --cwd-contains .worktrees/solo --since 2026-12-15T10:00:00Z
 node scripts/team/budget.mjs --role frontend --cwd .worktrees/frontend
 ```
+

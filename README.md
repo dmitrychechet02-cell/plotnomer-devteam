@@ -68,6 +68,10 @@ flowchart LR
 последовательной работы двух агентов), но на двух маленьких задачах дороже одного агента:
 подробный разбор, бюджет-чек и ограничения — [`docs/metrics/README.md`](docs/metrics/README.md).
 
+**CI-доказательство:** [run #1](https://github.com/dmitrychechet02-cell/plotnomer-devteam/actions/runs/49525402528) —
+C-линт + 106 unit, JS-линт, 12 e2e, security, Docker; Vercel-деплой пропущен (нет секрета).
+
+
 
 ## Production Ready
 

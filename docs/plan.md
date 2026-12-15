@@ -58,5 +58,6 @@
 - [x] Интеграция в `feat/devteam` + полный `verify`
 - [x] Фоновая петля `/goal` и cron `nightly.yml` — прогон и доказательства
 - [x] Замер «один агент vs команда» — `docs/metrics/`
-- [ ] README: схема, handoff, замеры; новый GitHub-репозиторий (ждёт создания repo)
+- [x] README: схема, handoff, замеры; новый GitHub-репозиторий
+
 

@@ -40,3 +40,14 @@ node scripts/team/worktree.mjs list
 `C:\Users\chechet.d\Desktop\oled-menu-emu\build\tools\...`; `scripts/team/verify.mjs`
 подхватывает его в любом worktree, а при отсутствии — ищет `build/tools/` и соседний
 `oled-menu-emu/build/tools/`.
+
+## Публикация
+
+- **Репозиторий**: https://github.com/dmitrychechet02-cell/plotnomer-devteam (public)
+- **main**: `781caf5` (ветка `feat/devteam`)
+- **Ветки**: `feat/alarm-hysteresis` @ `4c00f2d`, `feat/journal-filter` @ `9938427`,
+  `qa/review-001` @ `5f4cce8`, `bench/solo` @ `8976069`
+- **CI**: run #1 — success, https://github.com/dmitrychechet02-cell/plotnomer-devteam/actions/runs/49525402528
+- Локальный финальный прогон: 106 unit / 12 e2e, `verify: full ok` (лог `build/team/verify-final.log`).
+
+
