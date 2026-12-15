@@ -42,11 +42,22 @@ jobs:
         run: npm test
       - name: Покрытие unit-тестов
         run: |
-          set -o pipefail
+          gcc --version | head -n 1
+          lcov --version
+          set +e
           make coverage 2>&1 | tee coverage.log
           status=${PIPESTATUS[0]}
+          set -e
           if [ "$status" -ne 0 ]; then
-            msg=$(tail -n 8 coverage.log | tr '\n' ' ' | cut -c1-1000)
+            {
+              echo "### Ошибка покрытия"
+              echo '```'
+              tail -n 40 coverage.log
+              echo '```'
+              echo "Файлы:"
+              find build/coverage -maxdepth 3 -type f | head -n 30
+            } >> "$GITHUB_STEP_SUMMARY"
+            msg=$(tail -n 6 coverage.log | tr '\n' ' ' | cut -c1-1200)
             echo "::error title=coverage::${msg}"
             exit "$status"
           fi
