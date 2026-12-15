@@ -16,13 +16,14 @@
 #include "fmt.h"
 #include "i18n.h"
 
-#define APP_SENSOR_ATTEMPTS   3u
-#define APP_LINK_LOST_CYCLES  3u
-#define APP_ALARM_REBEEP_MS   5000u
-#define APP_LOW_BATTERY_MV    2200u
-#define APP_SHUTDOWN_MV       2000u
-#define APP_POLL_MAX_PER_TICK 256u
-#define APP_LOG_MAX_PER_TICK  256u
+#define APP_SENSOR_ATTEMPTS      3u
+#define APP_LINK_LOST_CYCLES     3u
+#define APP_ALARM_REBEEP_MS      5000u
+#define APP_ALARM_HYSTERESIS_MKG 5000
+#define APP_LOW_BATTERY_MV       2200u
+#define APP_SHUTDOWN_MV          2000u
+#define APP_POLL_MAX_PER_TICK    256u
+#define APP_LOG_MAX_PER_TICK     256u
 
 app_settings_t app_cfg;
 app_meas_t app_m;
@@ -450,13 +451,29 @@ bool app_send_config(const proto_config_t *cfg)
 
 /* ---------- тревоги и события ---------- */
 
+/* Тревога с симметричным гистерезисом: вход — по порогам, выход — только когда значение
+ * вернулось в «мёртвую зону» [low + h, high - h]. Если полоса уже 2h, h уменьшается до
+ * половины полосы, чтобы зона выхода не осталась пустой. */
 static void update_alarm(void)
 {
     bool active = false;
     if (app_cfg.alarm_enabled && app_meas_valid()) {
         int32_t low = (int32_t)app_cfg.alarm_low * 1000;
         int32_t high = (int32_t)app_cfg.alarm_high * 1000;
-        active = app_m.density_mkg_m3 < low || app_m.density_mkg_m3 > high;
+        int32_t h = APP_ALARM_HYSTERESIS_MKG;
+        int32_t width = high - low;
+        if (width <= 2 * h) {
+            h = width / 2;
+            if (h < 0) {
+                h = 0;
+            }
+        }
+        int32_t d = app_m.density_mkg_m3;
+        if (app_m.alarm_active) {
+            active = !(d >= low + h && d <= high - h);
+        } else {
+            active = d < low || d > high;
+        }
     }
     bool was = app_m.alarm_active;
     app_m.alarm_active = active;

@@ -4,8 +4,8 @@
 
 | Контур             | Где          | Сколько | Чем                                                                                  |
 | ------------------ | ------------ | ------- | ------------------------------------------------------------------------------------ |
-| Unit (C)           | `tests/unit` | 100     | собственный раннер `tt.h`, LLVM-MinGW/gcc, ASan + UBSan, `-Werror`                   |
-| E2E                | `tests/e2e`  | 9       | Playwright + Chromium, реальное wasm-ядро                                            |
+| Unit (C)           | `tests/unit` | 106     | собственный раннер `tt.h`, LLVM-MinGW/gcc, ASan + UBSan, `-Werror`                   |
+| E2E                | `tests/e2e`  | 13      | Playwright + Chromium, реальное wasm-ядро                                            |
 | Статический анализ | CI           | —       | clang-format, `-Wall -Wextra -Werror -Wshadow -Wpedantic`, ESLint, Prettier, Semgrep |
 | Покрытие           | локально     | —       | `make coverage` (lcov/genhtml), в CI не гоняется                                     |
 
@@ -13,8 +13,8 @@
 
 ```bash
 npm run verify        # lint + unit + e2e одной командой
-npm test              # 100 unit
-npm run test:e2e      # 9 e2e
+npm test              # 106 unit
+npm run test:e2e      # 13 e2e
 npm run lint          # C + JS
 npm run test:coverage # Unix: lcov + genhtml (локально)
 ```
@@ -27,6 +27,7 @@ npm run test:coverage # Unix: lcov + genhtml (локально)
 | Протокол     | кадр ERROR с кодом и исходной командой                                                  | `protocol_error_payload`                                                                                                       |
 | Датчик       | таймаут, битая CRC, чужой адрес, чужой SEQ, ERROR-ответ, потеря связи                   | `sensor_link_faults`, `app_crc_failures_counted`, `app_poll_schedule_and_link_loss`, `app_sensor_error_reply_invalidates_data` |
 | Датчик       | статусы: перегрев, переохлаждение, нет калибровки, вне диапазона, отказ, низкое питание | `sensor_fault_status_bits`, `app_sensor_status_warnings`                                                                       |
+| Тревога      | гистерезис 5 кг/м³: вход по порогам, удержание и выход на `low+h`/`high-h`, кламп узкой полосы, выключение сигнализации, одно событие журнала на переход | `app_alarm_low_hysteresis_holds_and_releases`, `app_alarm_high_hysteresis_holds_and_releases`, `app_alarm_narrow_band_clamps_exit_zone`, `app_alarm_disable_clears_active_alarm`, `app_alarm_entry_and_exit_boundaries`, `app_alarm_journal_no_events_inside_dead_zone` |
 | Калибровка   | отказ без связи, ошибки CAL_START/STOP, ZERO, сброс                                     | `sensor_calibration_errors_and_zero`, `app_calibration_refuses_no_link`                                                        |
 | Журнал       | переполнение кольца, CRC-порча записи, пустой журнал, очистка с подтверждением          | `journal_ring_overwrites_oldest`, `journal_crc_detects_corruption`, `app_journal_clear_needs_confirm`                          |
 | Питание      | предупреждение 2.2 В и отключение 2.0 В, пробуждение, таймаут экрана                    | `app_battery_warning_and_shutdown`, `app_screen_timeout_wakes_on_key`                                                          |
@@ -37,6 +38,8 @@ npm run test:coverage # Unix: lcov + genhtml (локально)
 
 - Плотность: 0, отрицательные значения, `INT32_MIN/MAX` в `fmt_fixed`; округление
   `1007.5 кг/м³ → 1.008 г/см³`, `999.5 → 1.000`, `0.499/0.5 кг/м³ → 0.000/0.001 г/см³`.
+- Тревога: вход ровно на `low`/`high` и ±1 мкг/м³, выход на `low+h`/`high-h` и ±1,
+  узкая полоса (`high - low ≤ 2h`), выключение сигнализации и невалидное измерение.
 - Температура: отрицательные сотые °C, `-40…150 °C` в эмуляторе.
 - Время: високосные годы, концы месяцев, эпоха 1970, перевод даты/времени.
 - Экран: таймаут 59.9 с / 60.0 с, первое нажатие только будит прибор.

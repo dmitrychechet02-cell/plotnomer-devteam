@@ -27,6 +27,13 @@ static void hold_btn(btn_id_t b, uint32_t ms)
     app_render();
 }
 
+/* Плотность в мкг/м³ (кг/м³ × 1000) и сразу опрос датчика. */
+static void set_density_mkg(int32_t mkg_m3)
+{
+    sensor_sim_set_density(mkg_m3);
+    app_poll_now();
+}
+
 static void start(void)
 {
     sensor_sim_reset();
@@ -333,6 +340,181 @@ TT_TEST(app_alarm_records_events_and_beeps)
     TT_ASSERT_EQ(app_journal_count(), 2u);
     TT_ASSERT_EQ(app_journal_at(1u)->src, JOURNAL_SRC_ALARM);
     TT_ASSERT_EQ(app_journal_at(1u)->flags, 0u);
+}
+
+TT_TEST(app_alarm_low_hysteresis_holds_and_releases)
+{
+    start();
+    sensor_sim_set_data_error(false);
+    hold_btn(BTN_OK, BUTTONS_OK_HOLD_MS);
+    TT_ASSERT(app_settings()->recording);
+
+    set_density_mkg(895000); /* ниже low = 900 кг/м³ */
+    TT_ASSERT(app_alarm_active());
+    TT_ASSERT_EQ(app_journal_count(), 1u);
+
+    /* Мёртвая зона 900...905: тревога держится, событий нет. */
+    set_density_mkg(900000);
+    TT_ASSERT(app_alarm_active());
+    set_density_mkg(902000);
+    TT_ASSERT(app_alarm_active());
+    TT_ASSERT_EQ(app_journal_count(), 1u);
+
+    set_density_mkg(905000); /* low + h — выход */
+    TT_ASSERT(!app_alarm_active());
+    TT_ASSERT_EQ(app_journal_count(), 2u);
+    TT_ASSERT_EQ(app_journal_at(1u)->src, JOURNAL_SRC_ALARM);
+    TT_ASSERT_EQ(app_journal_at(1u)->flags, 0u);
+
+    set_density_mkg(900000); /* ровно low после снятия — не входит */
+    TT_ASSERT(!app_alarm_active());
+    TT_ASSERT_EQ(app_journal_count(), 2u);
+}
+
+TT_TEST(app_alarm_high_hysteresis_holds_and_releases)
+{
+    start();
+    sensor_sim_set_data_error(false);
+    hold_btn(BTN_OK, BUTTONS_OK_HOLD_MS);
+    TT_ASSERT(app_settings()->recording);
+
+    set_density_mkg(1105000); /* выше high = 1100 кг/м³ */
+    TT_ASSERT(app_alarm_active());
+    TT_ASSERT_EQ(app_journal_count(), 1u);
+
+    /* Мёртвая зона 1095...1100: тревога держится, событий нет. */
+    set_density_mkg(1100000);
+    TT_ASSERT(app_alarm_active());
+    set_density_mkg(1097000);
+    TT_ASSERT(app_alarm_active());
+    TT_ASSERT_EQ(app_journal_count(), 1u);
+
+    set_density_mkg(1095000); /* high - h — выход */
+    TT_ASSERT(!app_alarm_active());
+    TT_ASSERT_EQ(app_journal_count(), 2u);
+    TT_ASSERT_EQ(app_journal_at(1u)->src, JOURNAL_SRC_ALARM);
+    TT_ASSERT_EQ(app_journal_at(1u)->flags, 0u);
+
+    set_density_mkg(1100000); /* ровно high после снятия — не входит */
+    TT_ASSERT(!app_alarm_active());
+    TT_ASSERT_EQ(app_journal_count(), 2u);
+}
+
+TT_TEST(app_alarm_narrow_band_clamps_exit_zone)
+{
+    start();
+    sensor_sim_set_data_error(false);
+    app_cfg.alarm_low = 1000;
+    app_cfg.alarm_high = 1005; /* ширина 5000 мкг = 2h, h уменьшается до 2500 */
+    hold_btn(BTN_OK, BUTTONS_OK_HOLD_MS);
+
+    set_density_mkg(1006000); /* выше high */
+    TT_ASSERT(app_alarm_active());
+    TT_ASSERT_EQ(app_journal_count(), 1u);
+
+    set_density_mkg(1003000); /* выше середины — держим */
+    TT_ASSERT(app_alarm_active());
+    set_density_mkg(1002499); /* ±1 мкг около середины — держим */
+    TT_ASSERT(app_alarm_active());
+    TT_ASSERT_EQ(app_journal_count(), 1u);
+
+    set_density_mkg(1002500); /* ровно середина полосы (low + h) — выход */
+    TT_ASSERT(!app_alarm_active());
+    TT_ASSERT_EQ(app_journal_count(), 2u);
+}
+
+TT_TEST(app_alarm_disable_clears_active_alarm)
+{
+    start();
+    sensor_sim_set_data_error(false);
+    hold_btn(BTN_OK, BUTTONS_OK_HOLD_MS);
+    set_density_mkg(1200000);
+    TT_ASSERT(app_alarm_active());
+    TT_ASSERT_EQ(app_journal_count(), 1u);
+
+    app_cfg.alarm_enabled = false;
+    app_poll_now();
+    TT_ASSERT(!app_alarm_active());
+    TT_ASSERT_EQ(app_journal_count(), 2u);
+    TT_ASSERT_EQ(app_journal_at(1u)->flags, 0u);
+
+    app_cfg.alarm_enabled = true;
+    app_poll_now(); /* плотность всё ещё 1200 — тревога возвращается */
+    TT_ASSERT(app_alarm_active());
+
+    /* Невалидное измерение снимает тревогу сразу, без мёртвой зоны. */
+    sensor_sim_set_link_fault(SENSOR_LINK_TIMEOUT);
+    for (uint8_t i = 0; i < 3u; i++) {
+        app_poll_now();
+    }
+    TT_ASSERT(!app_meas_valid());
+    TT_ASSERT(!app_alarm_active());
+}
+
+TT_TEST(app_alarm_entry_and_exit_boundaries)
+{
+    start();
+    sensor_sim_set_data_error(false);
+    hold_btn(BTN_OK, BUTTONS_OK_HOLD_MS);
+
+    /* Нижний порог: ровно low — не тревога, на 1 мкг ниже — тревога. */
+    set_density_mkg(900000);
+    TT_ASSERT(!app_alarm_active());
+    set_density_mkg(899999);
+    TT_ASSERT(app_alarm_active());
+    /* Выход: low + h - 1 держит, ровно low + h снимает. */
+    set_density_mkg(904999);
+    TT_ASSERT(app_alarm_active());
+    set_density_mkg(905000);
+    TT_ASSERT(!app_alarm_active());
+
+    /* Верхний порог: ровно high — не тревога, на 1 мкг выше — тревога. */
+    set_density_mkg(1100000);
+    TT_ASSERT(!app_alarm_active());
+    set_density_mkg(1100001);
+    TT_ASSERT(app_alarm_active());
+    /* Выход: high - h + 1 держит, ровно high - h снимает. */
+    set_density_mkg(1095001);
+    TT_ASSERT(app_alarm_active());
+    set_density_mkg(1095000);
+    TT_ASSERT(!app_alarm_active());
+}
+
+TT_TEST(app_alarm_journal_no_events_inside_dead_zone)
+{
+    start();
+    sensor_sim_set_data_error(false);
+    hold_btn(BTN_OK, BUTTONS_OK_HOLD_MS);
+    TT_ASSERT_EQ(app_journal_count(), 0u);
+
+    set_density_mkg(1000000);
+    TT_ASSERT(!app_alarm_active());
+    TT_ASSERT_EQ(app_journal_count(), 0u);
+
+    set_density_mkg(895000); /* вход */
+    TT_ASSERT(app_alarm_active());
+    TT_ASSERT_EQ(app_journal_count(), 1u);
+    TT_ASSERT_EQ(app_journal_at(0u)->src, JOURNAL_SRC_ALARM);
+    TT_ASSERT_EQ(app_journal_at(0u)->flags, 1u);
+
+    /* Колебания в полосах удержания (low...low+h и high-h...high) событий не пишут. */
+    set_density_mkg(902000);
+    TT_ASSERT(app_alarm_active());
+    set_density_mkg(1097000);
+    TT_ASSERT(app_alarm_active());
+    TT_ASSERT_EQ(app_journal_count(), 1u);
+
+    set_density_mkg(1095000); /* выход */
+    TT_ASSERT(!app_alarm_active());
+    TT_ASSERT_EQ(app_journal_count(), 2u);
+    TT_ASSERT_EQ(app_journal_at(1u)->src, JOURNAL_SRC_ALARM);
+    TT_ASSERT_EQ(app_journal_at(1u)->flags, 0u);
+
+    /* Внутри зоны после снятия новых событий нет. */
+    set_density_mkg(1000000);
+    set_density_mkg(1090000);
+    TT_ASSERT(!app_alarm_active());
+    TT_ASSERT_EQ(app_journal_count(), 2u);
 }
 
 TT_TEST(app_journal_clear_needs_confirm)
