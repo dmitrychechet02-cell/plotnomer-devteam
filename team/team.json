@@ -77,7 +77,7 @@
       "worktree": ".worktrees/backend",
       "branch": "feat/alarm-hysteresis",
       "task": "HO-001-backend",
-      "writeScope": ["src/app/", "tests/unit/", "docs/handoff/HO-001-backend-result.md"],
+      "writeScope": ["src/app/", "tests/unit/", "docs/qa.md", "docs/handoff/HO-001-backend-result.md"],
       "permissions": {
         "git": ["commit"],
         "forbidden": ["push", "merge", "reset --hard", "web/", "tests/e2e/"]

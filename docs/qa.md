@@ -5,7 +5,7 @@
 | Контур             | Где          | Сколько | Чем                                                                                  |
 | ------------------ | ------------ | ------- | ------------------------------------------------------------------------------------ |
 | Unit (C)           | `tests/unit` | 106     | собственный раннер `tt.h`, LLVM-MinGW/gcc, ASan + UBSan, `-Werror`                   |
-| E2E                | `tests/e2e`  | 9       | Playwright + Chromium, реальное wasm-ядро                                            |
+| E2E                | `tests/e2e`  | 12      | Playwright + Chromium, реальное wasm-ядро                                            |
 | Статический анализ | CI           | —       | clang-format, `-Wall -Wextra -Werror -Wshadow -Wpedantic`, ESLint, Prettier, Semgrep |
 | Покрытие           | локально     | —       | `make coverage` (lcov/genhtml), в CI не гоняется                                     |
 
@@ -14,7 +14,7 @@
 ```bash
 npm run verify        # lint + unit + e2e одной командой
 npm test              # 106 unit
-npm run test:e2e      # 9 e2e
+npm run test:e2e      # 12 e2e
 npm run lint          # C + JS
 npm run test:coverage # Unix: lcov + genhtml (локально)
 ```
@@ -59,6 +59,9 @@ npm run test:coverage # Unix: lcov + genhtml (локально)
 7. Батарея: предупреждение 2.1 В, отключение 1.9 В.
 8. Таймаут экрана и настройка даты/времени.
 9. Единицы г/см³: экран, журнал, CSV.
+10. Журнал: фильтр по источнику, пустой результат и сброс страницы.
+11. Журнал: постраничный просмотр по 10 записей и границы пагинации.
+12. Журнал: CSV только отфильтрованных записей и метка времени в имени файла.
 
 Каждый сценарий дополнительно проверяет, что в консоли нет `error`/`warning`.
 
